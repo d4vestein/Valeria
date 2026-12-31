@@ -1,1 +1,72 @@
 # Valeria
+
+Valeria is a UI library for Roblox scripts, in the style of Linoria and Orion. It works on PC and mobile.
+
+## Usage
+
+```lua
+local Valeria = loadstring(game:HttpGet("https://raw.githubusercontent.com/d4vestein/Valeria/main/dist/Valeria.lua"))()
+
+local Window = Valeria:CreateWindow({ Title = "My Hub", Subtitle = "v1.0" })
+local Tab = Window:AddTab("Main")
+local Group = Tab:AddGroupbox("Player")
+
+Group:AddToggle("GodMode", {
+	Text = "God mode",
+	Default = false,
+	Callback = function(value)
+		print("God mode:", value)
+	end,
+})
+
+Group:AddSlider("Speed", { Text = "Walk speed", Min = 16, Max = 200, Default = 16, Rounding = 1 })
+
+Valeria:Notify({ Title = "My Hub", Text = "Loaded", Duration = 4 })
+```
+
+The full API is described in [API.md](API.md).
+
+## Features
+
+- Window with dragging, minimizing, a toggle key and a floating toggle button on touch devices.
+- Tabs and two-column groupboxes. On narrow screens the layout switches to a tab strip and a single column.
+- Elements: Label, Button, Toggle, Slider, Dropdown (single and multi), Input, Keybind and ColorPicker.
+- Notifications.
+- Config save, load, delete and list, through the executor file functions.
+- Themes: Default, Midnight, Rose and Light, plus custom themes.
+- Every executor function is checked before use, so missing functions never stop the library from loading.
+
+## Project layout
+
+| Path | Content |
+| --- | --- |
+| `src/` | Library source, one module per file. |
+| `dist/Valeria.lua` | Single-file bundle built from `src/`. This is the file that scripts load. |
+| `build.py` | Bundler. Rejects comments in `src/` and unknown `require` calls. |
+| `tests/` | Luau test suites, a minimal Roblox mock, a layout preview renderer and an executor self-test. |
+
+## Development
+
+Requirements: Python 3, the standalone Luau runtime (`luau`, `luau-analyze`) and Pillow for previews.
+
+```
+python3 build.py            # builds dist/Valeria.lua
+python3 tests/run.py        # runs every test suite against the Roblox mock
+python3 tests/preview.py    # renders layout previews to tests/preview/*.png
+```
+
+Rebuild and commit `dist/Valeria.lua` after every change in `src/`, because scripts load that file directly.
+
+## Testing on a real executor
+
+The mock tests verify logic only. To check rendering and executor behavior, run this in your executor:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/d4vestein/Valeria/main/tests/executor.lua"))()
+```
+
+The self-test builds a window with every element, checks layout, values, themes, notifications and configs, and prints a pass or fail report. When the executor supports `setclipboard`, the report is also copied to the clipboard.
+
+## Status
+
+Version 0.8.1. Self-test on Delta 1.0.750 (mobile, 750x390): 24 of 26 checks passed on 0.8.0; the two failures (window and floating button under the Roblox top bar) are fixed in 0.8.1 and await a re-test.

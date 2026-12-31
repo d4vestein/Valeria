@@ -1,0 +1,469 @@
+local UserInputService = game:GetService("UserInputService")
+
+local Drag = require("Core/Drag")
+local Maid = require("Core/Maid")
+local Tab = require("Components/Tab")
+local Theme = require("Core/Theme")
+local Tween = require("Core/Tween")
+local Util = require("Core/Util")
+
+local Window = {}
+Window.__index = Window
+
+local TOPBAR_HEIGHT = 38
+local SIDEBAR_WIDTH = 130
+local STRIP_HEIGHT = 36
+local COMPACT_WIDTH = 480
+local WINDOW_GRAB = 80
+local BUTTON_SIZE = 44
+local TAP_THRESHOLD = 8
+local MAX_WIDTH_RATIO = 0.92
+local MAX_HEIGHT_RATIO = 0.85
+
+function Window.FitSize(width, height, viewportWidth, viewportHeight)
+	return math.floor(math.min(width, viewportWidth * MAX_WIDTH_RATIO)),
+		math.floor(math.min(height, viewportHeight * MAX_HEIGHT_RATIO))
+end
+
+function Window.Center(width, height, viewportWidth, viewportHeight)
+	return math.floor((viewportWidth - width) / 2), math.floor((viewportHeight - height) / 2)
+end
+
+function Window.ButtonHome(viewportWidth)
+	return viewportWidth - BUTTON_SIZE - 8, 8
+end
+
+function Window.IsCompact(width)
+	return width < COMPACT_WIDTH
+end
+
+function Window.new(valeria, config)
+	Util.Validate(config, "table", "CreateWindow config")
+
+	local title = config.Title == nil and "Valeria" or Util.Validate(config.Title, "string", "Title")
+	local subtitle = config.Subtitle == nil and "" or Util.Validate(config.Subtitle, "string", "Subtitle")
+	local toggleKey = config.ToggleKey == nil and Enum.KeyCode.RightShift
+		or Util.Validate(config.ToggleKey, "EnumItem", "ToggleKey")
+	local size = config.Size == nil and UDim2.fromOffset(560, 380) or Util.Validate(config.Size, "UDim2", "Size")
+
+	local self = setmetatable({}, Window)
+	self.Valeria = valeria
+	self.Maid = Maid.new()
+	self.ToggleKey = toggleKey
+	self.DesiredWidth = size.X.Offset
+	self.DesiredHeight = size.Y.Offset
+	self.Visible = true
+	self.Minimized = false
+	self.Destroyed = false
+	self.Tabs = {}
+	self.ActiveTab = nil
+
+	local viewportWidth, viewportHeight = Util.GetViewport(valeria.Gui)
+	self.Width, self.Height = Window.FitSize(self.DesiredWidth, self.DesiredHeight, viewportWidth, viewportHeight)
+	self.X, self.Y = Window.Center(self.Width, self.Height, viewportWidth, viewportHeight)
+	self.Compact = Window.IsCompact(self.Width)
+
+	self.Frame = Util.Create("Frame", {
+		Name = "Window",
+		Size = UDim2.fromOffset(self.Width, self.Height),
+		Position = UDim2.fromOffset(self.X, self.Y),
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Active = true,
+		Parent = valeria.Gui,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(0, 8)}),
+	})
+	Theme.Bind(self.Frame, "BackgroundColor3", "Background")
+	self.Maid:Give(self.Frame)
+
+	local stroke = Util.Create("UIStroke", {
+		Thickness = 1,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = self.Frame,
+	})
+	Theme.Bind(stroke, "Color", "Outline")
+
+	self.TopBar = Util.Create("Frame", {
+		Name = "TopBar",
+		Size = UDim2.new(1, 0, 0, TOPBAR_HEIGHT),
+		BorderSizePixel = 0,
+		Parent = self.Frame,
+	})
+	Theme.Bind(self.TopBar, "BackgroundColor3", "Surface")
+
+	local divider = Util.Create("Frame", {
+		Name = "Divider",
+		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 0, 1, -1),
+		BorderSizePixel = 0,
+		Parent = self.TopBar,
+	})
+	Theme.Bind(divider, "BackgroundColor3", "Outline")
+
+	local titleHolder = Util.Create("Frame", {
+		Name = "TitleHolder",
+		Size = UDim2.new(1, -(TOPBAR_HEIGHT * 2 + 12), 1, 0),
+		Position = UDim2.fromOffset(12, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Parent = self.TopBar,
+	}, {
+		Util.Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 8),
+		}),
+	})
+
+	self.TitleLabel = Util.Create("TextLabel", Util.Text({
+		Name = "Title",
+		Text = title,
+		Font = Enum.Font.GothamBold,
+		Size = UDim2.fromOffset(0, 20),
+		AutomaticSize = Enum.AutomaticSize.X,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		LayoutOrder = 1,
+		Parent = titleHolder,
+	}))
+	Theme.Bind(self.TitleLabel, "TextColor3", "Text")
+
+	self.SubtitleLabel = Util.Create("TextLabel", Util.Text({
+		Name = "Subtitle",
+		Text = subtitle,
+		TextSize = 12,
+		Size = UDim2.fromOffset(0, 20),
+		AutomaticSize = Enum.AutomaticSize.X,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		LayoutOrder = 2,
+		Parent = titleHolder,
+	}))
+	Theme.Bind(self.SubtitleLabel, "TextColor3", "TextDim")
+
+	self.MinimizeButton = Util.Create("TextButton", Util.Text({
+		Name = "Minimize",
+		Text = "\u{2013}",
+		TextSize = 18,
+		AutoButtonColor = false,
+		Size = UDim2.fromOffset(TOPBAR_HEIGHT, TOPBAR_HEIGHT - 1),
+		Position = UDim2.new(1, -TOPBAR_HEIGHT * 2, 0, 0),
+		Parent = self.TopBar,
+	}))
+	Theme.Bind(self.MinimizeButton, "TextColor3", "TextDim")
+
+	self.CloseButton = Util.Create("TextButton", Util.Text({
+		Name = "Close",
+		Text = "\u{00D7}",
+		TextSize = 22,
+		AutoButtonColor = false,
+		Size = UDim2.fromOffset(TOPBAR_HEIGHT, TOPBAR_HEIGHT - 1),
+		Position = UDim2.new(1, -TOPBAR_HEIGHT, 0, 0),
+		Parent = self.TopBar,
+	}))
+	Theme.Bind(self.CloseButton, "TextColor3", "Danger")
+
+	self.Body = Util.Create("Frame", {
+		Name = "Body",
+		Size = UDim2.new(1, 0, 1, -TOPBAR_HEIGHT),
+		Position = UDim2.fromOffset(0, TOPBAR_HEIGHT),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = self.Frame,
+	})
+
+	self.Sidebar = Util.Create("Frame", {
+		Name = "Sidebar",
+		BorderSizePixel = 0,
+		Parent = self.Body,
+	})
+	Theme.Bind(self.Sidebar, "BackgroundColor3", "Surface")
+
+	self.SidebarEdge = Util.Create("Frame", {
+		Name = "Edge",
+		BorderSizePixel = 0,
+		Parent = self.Sidebar,
+	})
+	Theme.Bind(self.SidebarEdge, "BackgroundColor3", "Outline")
+
+	self.TabList = Util.Create("ScrollingFrame", {
+		Name = "TabList",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 0,
+		CanvasSize = UDim2.new(),
+		Parent = self.Sidebar,
+	}, {
+		Util.Create("UIPadding", {
+			PaddingTop = UDim.new(0, 6),
+			PaddingBottom = UDim.new(0, 6),
+			PaddingLeft = UDim.new(0, 6),
+			PaddingRight = UDim.new(0, 6),
+		}),
+	})
+	self.TabLayout = Util.Create("UIListLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 4),
+		Parent = self.TabList,
+	})
+
+	self.Content = Util.Create("Frame", {
+		Name = "Content",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Parent = self.Body,
+	})
+
+	self:_ApplyMode()
+
+	self.Maid:Give(self.MinimizeButton.Activated:Connect(function()
+		self:SetMinimized(not self.Minimized)
+	end))
+	self.Maid:Give(self.CloseButton.Activated:Connect(function()
+		self:Destroy()
+	end))
+
+	Drag.Attach(self.TopBar, self.Maid, {
+		GetPosition = function()
+			return self.X, self.Y
+		end,
+		SetPosition = function(x, y)
+			self:SetPosition(x, y)
+		end,
+	})
+
+	self.Maid:Give(UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == self.ToggleKey then
+			self:Toggle()
+		end
+	end))
+
+	self.Maid:Give(valeria.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		self:Refit()
+	end))
+
+	local showButton = config.ToggleButton
+	if showButton == nil then
+		showButton = Util.IsMobile()
+	end
+	if showButton then
+		self:_CreateToggleButton()
+	end
+
+	table.insert(valeria.Windows, self)
+	valeria.Maid:Give(self)
+
+	return self
+end
+
+function Window:_CreateToggleButton()
+	local viewportWidth, viewportHeight = Util.GetViewport(self.Valeria.Gui)
+	local homeX, homeY = Window.ButtonHome(viewportWidth)
+	self.ButtonX, self.ButtonY = Drag.Clamp(
+		homeX, homeY, BUTTON_SIZE, BUTTON_SIZE, viewportWidth, viewportHeight, BUTTON_SIZE, BUTTON_SIZE
+	)
+
+	self.ToggleButton = Util.Create("TextButton", Util.Text({
+		Name = "ToggleButton",
+		Text = "V",
+		TextSize = 20,
+		Font = Enum.Font.GothamBold,
+		AutoButtonColor = false,
+		BackgroundTransparency = 0,
+		Size = UDim2.fromOffset(BUTTON_SIZE, BUTTON_SIZE),
+		Position = UDim2.fromOffset(self.ButtonX, self.ButtonY),
+		Parent = self.Valeria.Gui,
+	}), {
+		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+	})
+	Theme.Bind(self.ToggleButton, "BackgroundColor3", "Accent")
+	Theme.Bind(self.ToggleButton, "TextColor3", "OnAccent")
+	self.Maid:Give(self.ToggleButton)
+
+	Drag.Attach(self.ToggleButton, self.Maid, {
+		GetPosition = function()
+			return self.ButtonX, self.ButtonY
+		end,
+		SetPosition = function(x, y)
+			local width, height = Util.GetViewport(self.Valeria.Gui)
+			self.ButtonX, self.ButtonY = Drag.Clamp(x, y, BUTTON_SIZE, BUTTON_SIZE, width, height, BUTTON_SIZE, BUTTON_SIZE)
+			self.ToggleButton.Position = UDim2.fromOffset(self.ButtonX, self.ButtonY)
+		end,
+		OnEnd = function(distance)
+			if distance < TAP_THRESHOLD then
+				self:Toggle()
+			end
+		end,
+	})
+end
+
+function Window:_ApplyMode()
+	if self.Compact then
+		self.Sidebar.Size = UDim2.new(1, 0, 0, STRIP_HEIGHT)
+		self.SidebarEdge.Size = UDim2.new(1, 0, 0, 1)
+		self.SidebarEdge.Position = UDim2.new(0, 0, 1, -1)
+		self.Content.Position = UDim2.fromOffset(0, STRIP_HEIGHT)
+		self.Content.Size = UDim2.new(1, 0, 1, -STRIP_HEIGHT)
+		self.TabLayout.FillDirection = Enum.FillDirection.Horizontal
+		self.TabList.ScrollingDirection = Enum.ScrollingDirection.X
+		self.TabList.AutomaticCanvasSize = Enum.AutomaticSize.X
+	else
+		self.Sidebar.Size = UDim2.new(0, SIDEBAR_WIDTH, 1, 0)
+		self.SidebarEdge.Size = UDim2.new(0, 1, 1, 0)
+		self.SidebarEdge.Position = UDim2.new(1, -1, 0, 0)
+		self.Content.Position = UDim2.fromOffset(SIDEBAR_WIDTH, 0)
+		self.Content.Size = UDim2.new(1, -SIDEBAR_WIDTH, 1, 0)
+		self.TabLayout.FillDirection = Enum.FillDirection.Vertical
+		self.TabList.ScrollingDirection = Enum.ScrollingDirection.Y
+		self.TabList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	end
+	for _, tab in ipairs(self.Tabs) do
+		tab:_ApplyMode(self.Compact)
+	end
+end
+
+function Window:_ApplyLayout()
+	local height = self.Minimized and TOPBAR_HEIGHT or self.Height
+	self.Frame.Size = UDim2.fromOffset(self.Width, height)
+	self.Frame.Position = UDim2.fromOffset(self.X, self.Y)
+end
+
+function Window:SetPosition(x, y)
+	if self.Destroyed then
+		return
+	end
+	local viewportWidth, viewportHeight = Util.GetViewport(self.Valeria.Gui)
+	self.X, self.Y = Drag.Clamp(
+		x, y, self.Width, self.Height, viewportWidth, viewportHeight, WINDOW_GRAB, TOPBAR_HEIGHT
+	)
+	self.Frame.Position = UDim2.fromOffset(self.X, self.Y)
+end
+
+function Window:Refit()
+	if self.Destroyed then
+		return
+	end
+	local viewportWidth, viewportHeight = Util.GetViewport(self.Valeria.Gui)
+	self.Width, self.Height = Window.FitSize(self.DesiredWidth, self.DesiredHeight, viewportWidth, viewportHeight)
+	self.X, self.Y = Drag.Clamp(
+		self.X, self.Y, self.Width, self.Height, viewportWidth, viewportHeight, WINDOW_GRAB, TOPBAR_HEIGHT
+	)
+	local compact = Window.IsCompact(self.Width)
+	if compact ~= self.Compact then
+		self.Compact = compact
+		self:_ApplyMode()
+	end
+	self:_ApplyLayout()
+	if self.ToggleButton then
+		self.ButtonX, self.ButtonY = Drag.Clamp(
+			self.ButtonX, self.ButtonY, BUTTON_SIZE, BUTTON_SIZE, viewportWidth, viewportHeight, BUTTON_SIZE, BUTTON_SIZE
+		)
+		self.ToggleButton.Position = UDim2.fromOffset(self.ButtonX, self.ButtonY)
+	end
+end
+
+function Window:SetVisible(state)
+	if self.Destroyed then
+		return
+	end
+	self.Visible = state and true or false
+	self.Frame.Visible = self.Visible
+end
+
+function Window:Toggle()
+	self:SetVisible(not self.Visible)
+end
+
+function Window:SetMinimized(state)
+	state = state and true or false
+	if self.Destroyed or state == self.Minimized then
+		return
+	end
+	self.Minimized = state
+	self.MinimizeButton.Text = state and "+" or "\u{2013}"
+	if not state then
+		self.Body.Visible = true
+	end
+	local height = state and TOPBAR_HEIGHT or self.Height
+	local tween = Tween.Play(self.Frame, {Size = UDim2.fromOffset(self.Width, height)}, Tween.Normal)
+	tween.Completed:Connect(function()
+		if self.Minimized and not self.Destroyed then
+			self.Body.Visible = false
+		end
+	end)
+end
+
+function Window:AddTab(name)
+	if self.Destroyed then
+		error("Valeria: AddTab called on a destroyed window", 2)
+	end
+	Util.Validate(name, "string", "AddTab name")
+	local tab = Tab.new(self, name)
+	table.insert(self.Tabs, tab)
+	if not self.ActiveTab then
+		self:_SelectTab(tab)
+	end
+	return tab
+end
+
+function Window:_SelectTab(tab)
+	if self.ActiveTab == tab then
+		return
+	end
+	local previous = self.ActiveTab
+	self.ActiveTab = tab
+	if previous and not previous.Destroyed then
+		previous:_SetSelected(false)
+	end
+	tab:_SetSelected(true)
+end
+
+function Window:_RemoveTab(tab)
+	for index, candidate in ipairs(self.Tabs) do
+		if candidate == tab then
+			table.remove(self.Tabs, index)
+			break
+		end
+	end
+	if self.ActiveTab == tab then
+		self.ActiveTab = nil
+		if self.Tabs[1] and not self.Destroyed then
+			self:_SelectTab(self.Tabs[1])
+		end
+	end
+end
+
+function Window:SetTitle(text)
+	self.TitleLabel.Text = Util.Validate(text, "string", "SetTitle text")
+end
+
+function Window:SetSubtitle(text)
+	self.SubtitleLabel.Text = Util.Validate(text, "string", "SetSubtitle text")
+end
+
+function Window:SetToggleKey(key)
+	self.ToggleKey = Util.Validate(key, "EnumItem", "SetToggleKey key")
+end
+
+function Window:Destroy()
+	if self.Destroyed then
+		return
+	end
+	self.Destroyed = true
+	for _, tab in ipairs(Util.Copy(self.Tabs)) do
+		tab:Destroy()
+	end
+	self.Maid:Clean()
+	local windows = self.Valeria.Windows
+	for index, window in ipairs(windows) do
+		if window == self then
+			table.remove(windows, index)
+			break
+		end
+	end
+end
+
+return Window
