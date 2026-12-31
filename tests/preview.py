@@ -47,6 +47,8 @@ def decode(value):
             return data
         if kind == "Color3":
             return tuple(round(c * 255) for c in data)
+        if kind == "NumberSequence":
+            return tuple(data)
         if kind == "ColorSequence":
             return tuple(tuple(round(c * 255) for c in point) for point in data)
         return tuple(data)
@@ -255,14 +257,30 @@ def draw(node, canvas, clips):
             rotation = math.radians(gradient.get("Rotation") or 0)
             dx, dy = math.cos(rotation), math.sin(rotation)
             bw, bh = box[2] - box[0] + 1, box[3] - box[1] + 1
-            ramp = Image.new("RGBA", (bw, bh))
             span = abs(dx) * bw + abs(dy) * bh or 1
-            pixels = ramp.load()
-            for yy in range(bh):
-                for xx in range(bw):
-                    t = ((xx - bw / 2) * dx + (yy - bh / 2) * dy) / span + 0.5
-                    t = min(max(t, 0), 1)
-                    pixels[xx, yy] = tuple(round(c0[i] + (c1[i] - c0[i]) * t) for i in range(3)) + (alpha,)
+            fade = gradient.get("Transparency") if gradient.has("Transparency") else (0, 0)
+
+            def sample(t):
+                t = min(max(t, 0), 1)
+                a = round(alpha * (1 - (fade[0] + (fade[1] - fade[0]) * t)))
+                return tuple(round(c0[i] + (c1[i] - c0[i]) * t) for i in range(3)) + (a,)
+
+            if abs(dx) < 1e-6 or abs(dy) < 1e-6:
+                vertical = abs(dx) < 1e-6
+                length = bh if vertical else bw
+                strip = Image.new("RGBA", (1, length) if vertical else (length, 1))
+                strip_pixels = strip.load()
+                direction = dy if vertical else dx
+                for i in range(length):
+                    t = ((i - length / 2) * direction) / span + 0.5
+                    strip_pixels[(0, i) if vertical else (i, 0)] = sample(t)
+                ramp = strip.resize((bw, bh), Image.NEAREST)
+            else:
+                ramp = Image.new("RGBA", (bw, bh))
+                pixels = ramp.load()
+                for yy in range(bh):
+                    for xx in range(bw):
+                        pixels[xx, yy] = sample(((xx - bw / 2) * dx + (yy - bh / 2) * dy) / span + 0.5)
             mask = Image.new("L", (bw, bh), 0)
             ImageDraw.Draw(mask).rounded_rectangle((0, 0, bw - 1, bh - 1), radius=radius, fill=255)
             layer.paste(ramp, (box[0], box[1]), mask)

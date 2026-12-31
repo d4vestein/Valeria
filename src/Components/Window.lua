@@ -75,7 +75,9 @@ function Window.new(valeria, config)
 	}, {
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, CORNER)}),
 	})
-	Theme.Bind(self.Frame, "BackgroundColor3", "Background")
+	Theme.Bind(self.Frame, "BackgroundColor3", "Neutral")
+	self.Backdrop = Theme.Gradient(self.Frame, "Surface", "Background")
+	self.Backdrop.Rotation = 90
 	self.Maid:Give(self.Frame)
 
 	local stroke = Util.Create("UIStroke", {
@@ -111,7 +113,9 @@ function Window.new(valeria, config)
 		BorderSizePixel = 0,
 		Parent = self.TopBar,
 	})
-	Theme.Bind(self.Divider, "BackgroundColor3", "Outline")
+	Theme.Bind(self.Divider, "BackgroundColor3", "Neutral")
+	self.DividerGradient = Theme.Gradient(self.Divider)
+	self.DividerGradient.Transparency = NumberSequence.new(0, 0.85)
 
 	local titleHolder = Util.Create("Frame", {
 		Name = "TitleHolder",
@@ -130,6 +134,28 @@ function Window.new(valeria, config)
 		}),
 	})
 
+	self.Badge = Util.Create("Frame", {
+		Name = "Badge",
+		Size = UDim2.fromOffset(22, 22),
+		BorderSizePixel = 0,
+		LayoutOrder = 0,
+		Parent = titleHolder,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(0, 6)}),
+	})
+	Theme.Bind(self.Badge, "BackgroundColor3", "Neutral")
+	Theme.Gradient(self.Badge).Rotation = 45
+
+	self.BadgeLabel = Util.Create("TextLabel", Util.Text({
+		Name = "Initial",
+		Text = "",
+		Font = Enum.Font.GothamBlack,
+		TextSize = 13,
+		Size = UDim2.fromScale(1, 1),
+		Parent = self.Badge,
+	}))
+	Theme.Bind(self.BadgeLabel, "TextColor3", "OnAccent")
+
 	self.TitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Title",
 		Text = title,
@@ -142,6 +168,7 @@ function Window.new(valeria, config)
 		Parent = titleHolder,
 	}))
 	Theme.Bind(self.TitleLabel, "TextColor3", "Text")
+	self:_UpdateBadge(title)
 
 	self.SubtitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Subtitle",
@@ -485,8 +512,15 @@ function Window:_RemoveTab(tab)
 	end
 end
 
+function Window:_UpdateBadge(title)
+	local initial = title:match("%w")
+	self.Badge.Visible = initial ~= nil
+	self.BadgeLabel.Text = initial and initial:upper() or ""
+end
+
 function Window:SetTitle(text)
 	self.TitleLabel.Text = Util.Validate(text, "string", "SetTitle text")
+	self:_UpdateBadge(text)
 end
 
 function Window:SetSubtitle(text)

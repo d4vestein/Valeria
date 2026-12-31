@@ -64,9 +64,22 @@ function Groupbox.new(tab, column, title)
 		LayoutOrder = 1,
 		Parent = self.Frame,
 	}), {
-		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}),
+		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 20), PaddingRight = UDim.new(0, 10)}),
 	})
 	Theme.Bind(self.TitleLabel, "TextColor3", "TextDim")
+
+	self.Marker = Util.Create("Frame", {
+		Name = "Marker",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, -10, 0.5, 0),
+		Size = UDim2.fromOffset(3, 12),
+		BorderSizePixel = 0,
+		Parent = self.TitleLabel,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+	})
+	Theme.Bind(self.Marker, "BackgroundColor3", "Neutral")
+	Theme.Gradient(self.Marker).Rotation = 90
 
 	local divider = Util.Create("Frame", {
 		Name = "Divider",
@@ -340,6 +353,8 @@ Tab.__index = Tab
 local BUTTON_HEIGHT = 32
 local PAGE_PADDING = 8
 local COLUMN_GAP = 8
+local SELECTED_TINT = 0.84
+local HOVER_TINT = 0.93
 
 function Tab.new(window, name)
 	local self = setmetatable({}, Tab)
@@ -363,7 +378,7 @@ function Tab.new(window, name)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 6)}),
 		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}),
 	})
-	Theme.Bind(self.Button, "BackgroundColor3", "Element")
+	Theme.Bind(self.Button, "BackgroundColor3", "Accent")
 	Theme.Bind(self.Button, "TextColor3", "TextDim")
 	self.Maid:Give(self.Button)
 
@@ -414,10 +429,12 @@ function Tab.new(window, name)
 		self:Select()
 	end))
 	self.Maid:Give(self.Button.MouseEnter:Connect(function()
-		self.Button.BackgroundTransparency = 0
+		if not self.Selected then
+			self.Button.BackgroundTransparency = HOVER_TINT
+		end
 	end))
 	self.Maid:Give(self.Button.MouseLeave:Connect(function()
-		self.Button.BackgroundTransparency = self.Selected and 0 or 1
+		self.Button.BackgroundTransparency = self.Selected and SELECTED_TINT or 1
 	end))
 
 	self:_ApplyMode(window.Compact)
@@ -474,7 +491,7 @@ function Tab:_SetSelected(state)
 		Tween.Play(self.Page, {Position = UDim2.fromOffset(0, 0)}, Tween.Normal)
 	end
 	self.Indicator.Visible = state
-	self.Button.BackgroundTransparency = state and 0 or 1
+	self.Button.BackgroundTransparency = state and SELECTED_TINT or 1
 	Theme.Bind(self.Button, "TextColor3", state and "Text" or "TextDim", true)
 end
 
@@ -596,7 +613,9 @@ function Window.new(valeria, config)
 	}, {
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, CORNER)}),
 	})
-	Theme.Bind(self.Frame, "BackgroundColor3", "Background")
+	Theme.Bind(self.Frame, "BackgroundColor3", "Neutral")
+	self.Backdrop = Theme.Gradient(self.Frame, "Surface", "Background")
+	self.Backdrop.Rotation = 90
 	self.Maid:Give(self.Frame)
 
 	local stroke = Util.Create("UIStroke", {
@@ -632,7 +651,9 @@ function Window.new(valeria, config)
 		BorderSizePixel = 0,
 		Parent = self.TopBar,
 	})
-	Theme.Bind(self.Divider, "BackgroundColor3", "Outline")
+	Theme.Bind(self.Divider, "BackgroundColor3", "Neutral")
+	self.DividerGradient = Theme.Gradient(self.Divider)
+	self.DividerGradient.Transparency = NumberSequence.new(0, 0.85)
 
 	local titleHolder = Util.Create("Frame", {
 		Name = "TitleHolder",
@@ -651,6 +672,28 @@ function Window.new(valeria, config)
 		}),
 	})
 
+	self.Badge = Util.Create("Frame", {
+		Name = "Badge",
+		Size = UDim2.fromOffset(22, 22),
+		BorderSizePixel = 0,
+		LayoutOrder = 0,
+		Parent = titleHolder,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(0, 6)}),
+	})
+	Theme.Bind(self.Badge, "BackgroundColor3", "Neutral")
+	Theme.Gradient(self.Badge).Rotation = 45
+
+	self.BadgeLabel = Util.Create("TextLabel", Util.Text({
+		Name = "Initial",
+		Text = "",
+		Font = Enum.Font.GothamBlack,
+		TextSize = 13,
+		Size = UDim2.fromScale(1, 1),
+		Parent = self.Badge,
+	}))
+	Theme.Bind(self.BadgeLabel, "TextColor3", "OnAccent")
+
 	self.TitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Title",
 		Text = title,
@@ -663,6 +706,7 @@ function Window.new(valeria, config)
 		Parent = titleHolder,
 	}))
 	Theme.Bind(self.TitleLabel, "TextColor3", "Text")
+	self:_UpdateBadge(title)
 
 	self.SubtitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Subtitle",
@@ -1006,8 +1050,15 @@ function Window:_RemoveTab(tab)
 	end
 end
 
+function Window:_UpdateBadge(title)
+	local initial = title:match("%w")
+	self.Badge.Visible = initial ~= nil
+	self.BadgeLabel.Text = initial and initial:upper() or ""
+end
+
 function Window:SetTitle(text)
 	self.TitleLabel.Text = Util.Validate(text, "string", "SetTitle text")
+	self:_UpdateBadge(text)
 end
 
 function Window:SetSubtitle(text)
@@ -1773,7 +1824,7 @@ local pruneLimit = 256
 
 local function apply(binding, animate)
 	if binding.Gradient then
-		binding.Gradient.Color = ColorSequence.new(Theme.Colors.Accent, Theme.Colors.Accent2)
+		binding.Gradient.Color = ColorSequence.new(Theme.Colors[binding.From], Theme.Colors[binding.To])
 		return
 	end
 	local color = Theme.Colors[binding.Key]
@@ -1825,14 +1876,14 @@ function Theme.Bind(instance, property, key, animate)
 	return instance
 end
 
-function Theme.Gradient(instance)
+function Theme.Gradient(instance, from, to)
 	local gradient = Util.Create("UIGradient", {Parent = instance})
 	local properties = lookup[instance]
 	if not properties then
 		properties = {}
 		lookup[instance] = properties
 	end
-	properties.Gradient = {Instance = instance, Gradient = gradient}
+	properties.Gradient = {Instance = instance, Gradient = gradient, From = from or "Accent", To = to or "Accent2"}
 	table.insert(bindings, properties.Gradient)
 	apply(properties.Gradient, false)
 	return gradient
@@ -3401,7 +3452,7 @@ if type(env.Valeria) == "table" and type(env.Valeria.Unload) == "function" then
 end
 
 local Valeria = {
-	Version = "0.9.1",
+	Version = "0.9.2",
 	Options = {},
 	Toggles = {},
 	Windows = {},

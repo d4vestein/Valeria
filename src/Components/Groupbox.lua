@@ -54,9 +54,22 @@ function Groupbox.new(tab, column, title)
 		LayoutOrder = 1,
 		Parent = self.Frame,
 	}), {
-		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}),
+		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 20), PaddingRight = UDim.new(0, 10)}),
 	})
 	Theme.Bind(self.TitleLabel, "TextColor3", "TextDim")
+
+	self.Marker = Util.Create("Frame", {
+		Name = "Marker",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, -10, 0.5, 0),
+		Size = UDim2.fromOffset(3, 12),
+		BorderSizePixel = 0,
+		Parent = self.TitleLabel,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+	})
+	Theme.Bind(self.Marker, "BackgroundColor3", "Neutral")
+	Theme.Gradient(self.Marker).Rotation = 90
 
 	local divider = Util.Create("Frame", {
 		Name = "Divider",

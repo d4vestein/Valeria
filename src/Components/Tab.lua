@@ -10,6 +10,8 @@ Tab.__index = Tab
 local BUTTON_HEIGHT = 32
 local PAGE_PADDING = 8
 local COLUMN_GAP = 8
+local SELECTED_TINT = 0.84
+local HOVER_TINT = 0.93
 
 function Tab.new(window, name)
 	local self = setmetatable({}, Tab)
@@ -33,7 +35,7 @@ function Tab.new(window, name)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 6)}),
 		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}),
 	})
-	Theme.Bind(self.Button, "BackgroundColor3", "Element")
+	Theme.Bind(self.Button, "BackgroundColor3", "Accent")
 	Theme.Bind(self.Button, "TextColor3", "TextDim")
 	self.Maid:Give(self.Button)
 
@@ -84,10 +86,12 @@ function Tab.new(window, name)
 		self:Select()
 	end))
 	self.Maid:Give(self.Button.MouseEnter:Connect(function()
-		self.Button.BackgroundTransparency = 0
+		if not self.Selected then
+			self.Button.BackgroundTransparency = HOVER_TINT
+		end
 	end))
 	self.Maid:Give(self.Button.MouseLeave:Connect(function()
-		self.Button.BackgroundTransparency = self.Selected and 0 or 1
+		self.Button.BackgroundTransparency = self.Selected and SELECTED_TINT or 1
 	end))
 
 	self:_ApplyMode(window.Compact)
@@ -144,7 +148,7 @@ function Tab:_SetSelected(state)
 		Tween.Play(self.Page, {Position = UDim2.fromOffset(0, 0)}, Tween.Normal)
 	end
 	self.Indicator.Visible = state
-	self.Button.BackgroundTransparency = state and 0 or 1
+	self.Button.BackgroundTransparency = state and SELECTED_TINT or 1
 	Theme.Bind(self.Button, "TextColor3", state and "Text" or "TextDim", true)
 end
 

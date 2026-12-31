@@ -38,6 +38,8 @@ local function serialize(value)
 			number(value.Keypoints[1].R), number(value.Keypoints[1].G), number(value.Keypoints[1].B),
 			number(value.Keypoints[2].R), number(value.Keypoints[2].G), number(value.Keypoints[2].B)
 		)
+	elseif kind == "NumberSequence" then
+		return ('{"t":"NumberSequence","v":[%s,%s]}'):format(number(value.Values[1]), number(value.Values[2] or value.Values[1]))
 	elseif kind == "Vector2" then
 		return ('{"t":"Vector2","v":[%s,%s]}'):format(number(value.X), number(value.Y))
 	end

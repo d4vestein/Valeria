@@ -81,7 +81,7 @@ local pruneLimit = 256
 
 local function apply(binding, animate)
 	if binding.Gradient then
-		binding.Gradient.Color = ColorSequence.new(Theme.Colors.Accent, Theme.Colors.Accent2)
+		binding.Gradient.Color = ColorSequence.new(Theme.Colors[binding.From], Theme.Colors[binding.To])
 		return
 	end
 	local color = Theme.Colors[binding.Key]
@@ -133,14 +133,14 @@ function Theme.Bind(instance, property, key, animate)
 	return instance
 end
 
-function Theme.Gradient(instance)
+function Theme.Gradient(instance, from, to)
 	local gradient = Util.Create("UIGradient", {Parent = instance})
 	local properties = lookup[instance]
 	if not properties then
 		properties = {}
 		lookup[instance] = properties
 	end
-	properties.Gradient = {Instance = instance, Gradient = gradient}
+	properties.Gradient = {Instance = instance, Gradient = gradient, From = from or "Accent", To = to or "Accent2"}
 	table.insert(bindings, properties.Gradient)
 	apply(properties.Gradient, false)
 	return gradient

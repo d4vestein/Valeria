@@ -33,7 +33,7 @@ The full API is described in [API.md](API.md).
 - Elements: Label, Button, Toggle, Slider, Dropdown (single and multi), Input, Keybind and ColorPicker.
 - Notifications.
 - Config save, load, delete and list, through the executor file functions.
-- Elegant visual style: accent gradients, hover and press feedback and short animations.
+- Elegant visual style: title badge, background and accent gradients, hover and press feedback and short animations.
 - Themes: Default, Midnight, Rose and Light, plus custom themes.
 - Every executor function is checked before use, so missing functions never stop the library from loading.
 
@@ -70,7 +70,7 @@ The self-test builds a window with every element, checks layout, values, themes,
 
 ## Status
 
-Version 0.9.1, with an elegant visual style: accent gradients, hover and press feedback, opening and tab animations, and refined typography.
+Version 0.9.2, with an elegant visual style: a title badge, soft background gradient, accent gradients, hover and press feedback, opening and tab animations, and refined typography.
 
 | Executor | Device | Self-test |
 | --- | --- | --- |

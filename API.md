@@ -17,7 +17,7 @@ Running the script a second time automatically unloads the previous instance, so
 ```lua
 local Window = Valeria:CreateWindow({
 	Title = "Valeria",
-	Subtitle = "v0.9.1",
+	Subtitle = "v0.9.2",
 	ToggleKey = Enum.KeyCode.RightShift,
 	Size = UDim2.fromOffset(560, 380),
 	ToggleButton = nil,
@@ -36,7 +36,9 @@ An invalid value raises an error that starts with `Valeria:` and names the offen
 
 ### Window behavior
 
-- The window opens with a short fade and scale animation.
+- The window opens with a short fade and scale animation. Its background fades softly from the surface color at the top to the background color at the bottom.
+- The title bar shows a small rounded badge with the first letter or digit of the title, filled with the accent gradient. The badge is hidden when the title contains no letter or digit. A thin accent line fades out along the bottom edge of the title bar.
+- The selected tab has a soft accent tint and an accent marker. Groupbox titles carry a small accent marker.
 
 - The title bar can be dragged with the mouse or a finger. The window can never be dragged completely off the screen.
 - The minimize button collapses the window to its title bar. The close button destroys the window.
@@ -92,7 +94,7 @@ local Group = Tab:AddGroupbox("Player", "Left")
 | `Valeria.Theme.List()` | Returns the sorted names of all themes, including registered ones. |
 | `Valeria.Theme.Register(name, colors)` | Adds a custom theme. Missing colors are taken from `Default`. |
 
-A theme defines these colors: `Background`, `Surface`, `Element`, `Outline`, `Accent`, `Accent2`, `Text`, `TextDim`, `Success`, `Danger`, `OnAccent`, `Hover`, `Pressed` and `Neutral`. Active parts (toggle tracks, slider fills, the selected tab marker, the notification timer and the floating button) use a gradient from `Accent` to `Accent2`. `OnAccent` is the color of text and knobs drawn on top of the accent. `Hover` and `Pressed` are the row colors under the mouse and while pressed. `Neutral` is the white base that the gradient tints; custom themes normally keep it white. Every built-in theme is tested for readable contrast: at least 4.5:1 for normal text and at least 3:1 for dimmed text and text on the accent color.
+Theme gradients are built from the accent pair, except the window background, which fades from `Surface` to `Background`. A theme defines these colors: `Background`, `Surface`, `Element`, `Outline`, `Accent`, `Accent2`, `Text`, `TextDim`, `Success`, `Danger`, `OnAccent`, `Hover`, `Pressed` and `Neutral`. Active parts (toggle tracks, slider fills, the selected tab marker, the notification timer and the floating button) use a gradient from `Accent` to `Accent2`. `OnAccent` is the color of text and knobs drawn on top of the accent. `Hover` and `Pressed` are the row colors under the mouse and while pressed. `Neutral` is the white base that the gradient tints; custom themes normally keep it white. Every built-in theme is tested for readable contrast: at least 4.5:1 for normal text and at least 3:1 for dimmed text and text on the accent color.
 | `Valeria.Executor.Has` | Table of detected executor capabilities (`GetHui`, `ProtectGui`, `Files`, `Folders`, `ListFiles`). |
 | `Valeria.Version` | Library version string. |
 
