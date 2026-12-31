@@ -70,11 +70,11 @@ The self-test builds a window with every element, checks layout, values, themes,
 
 ## Status
 
-Version 0.9.0, with an elegant visual style: soft window shadow, accent gradients, hover and press feedback, opening and tab animations, and refined typography. 0.9.0 still needs a self-test run on Delta.
+Version 0.9.0, with an elegant visual style: soft window shadow, accent gradients, hover and press feedback, opening and tab animations, and refined typography.
 
 | Executor | Device | Self-test |
 | --- | --- | --- |
-| Delta 1.0.750.2046 | Mobile, touch only, 750x390 (GUI area 750x332 below the top bar) | 27 of 27 passed |
+| Delta 1.0.750.2046 | Mobile, touch only, 750x390 (GUI area 750x332 below the top bar) | 27 of 27 passed on 0.8.1 and on 0.9.0 |
 
 The self-test does not cover how dragging and tapping feel by hand. For that, run the manual test, follow the six numbered groupboxes, then press "Copy report":
 
