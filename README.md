@@ -33,6 +33,7 @@ The full API is described in [API.md](API.md).
 - Elements: Label, Button, Toggle, Slider, Dropdown (single and multi), Input, Keybind and ColorPicker.
 - Notifications.
 - Config save, load, delete and list, through the executor file functions.
+- Elegant visual style: soft shadow, accent gradients, hover and press feedback and short animations.
 - Themes: Default, Midnight, Rose and Light, plus custom themes.
 - Every executor function is checked before use, so missing functions never stop the library from loading.
 
@@ -69,7 +70,7 @@ The self-test builds a window with every element, checks layout, values, themes,
 
 ## Status
 
-Version 0.8.2. The window, title bar and sidebar now share the same rounded corners; 0.8.2 still needs a self-test run on Delta.
+Version 0.9.0, with an elegant visual style: soft window shadow, accent gradients, hover and press feedback, opening and tab animations, and refined typography. 0.9.0 still needs a self-test run on Delta.
 
 | Executor | Device | Self-test |
 | --- | --- | --- |

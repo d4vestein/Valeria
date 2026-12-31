@@ -17,7 +17,7 @@ Running the script a second time automatically unloads the previous instance, so
 ```lua
 local Window = Valeria:CreateWindow({
 	Title = "Valeria",
-	Subtitle = "v0.8.2",
+	Subtitle = "v0.9.0",
 	ToggleKey = Enum.KeyCode.RightShift,
 	Size = UDim2.fromOffset(560, 380),
 	ToggleButton = nil,
@@ -35,6 +35,8 @@ local Window = Valeria:CreateWindow({
 An invalid value raises an error that starts with `Valeria:` and names the offending field.
 
 ### Window behavior
+
+- The window has a soft drop shadow and opens with a short fade and scale animation.
 
 - The title bar can be dragged with the mouse or a finger. The window can never be dragged completely off the screen.
 - The minimize button collapses the window to its title bar. The close button destroys the window.
@@ -90,7 +92,7 @@ local Group = Tab:AddGroupbox("Player", "Left")
 | `Valeria.Theme.List()` | Returns the sorted names of all themes, including registered ones. |
 | `Valeria.Theme.Register(name, colors)` | Adds a custom theme. Missing colors are taken from `Default`. |
 
-A theme defines these colors: `Background`, `Surface`, `Element`, `Outline`, `Accent`, `Text`, `TextDim`, `Success`, `Danger` and `OnAccent`. `OnAccent` is the color of text and knobs drawn on top of `Accent`. Every built-in theme is tested for readable contrast: at least 4.5:1 for normal text and at least 3:1 for dimmed text and text on the accent color.
+A theme defines these colors: `Background`, `Surface`, `Element`, `Outline`, `Accent`, `Accent2`, `Text`, `TextDim`, `Success`, `Danger`, `OnAccent`, `Hover`, `Pressed` and `Neutral`. Active parts (toggle tracks, slider fills, the selected tab marker, the notification timer and the floating button) use a gradient from `Accent` to `Accent2`. `OnAccent` is the color of text and knobs drawn on top of the accent. `Hover` and `Pressed` are the row colors under the mouse and while pressed. `Neutral` is the white base that the gradient tints; custom themes normally keep it white. Every built-in theme is tested for readable contrast: at least 4.5:1 for normal text and at least 3:1 for dimmed text and text on the accent color.
 | `Valeria.Executor.Has` | Table of detected executor capabilities (`GetHui`, `ProtectGui`, `Files`, `Folders`, `ListFiles`). |
 | `Valeria.Version` | Library version string. |
 
@@ -133,6 +135,8 @@ Rules:
 - `OnChanged` returns a connection. Call `connection:Disconnect()` to stop listening.
 - Destroying a groupbox, a tab or a window also destroys its elements and removes toggles from `Valeria.Toggles`.
 - Labels wrap onto several lines. Toggle captions are truncated with an ellipsis.
+- Rows light up under the mouse on PC and darken while pressed. Touch devices show only the press feedback, so rows never stay highlighted after a tap.
+- Groupbox titles are shown in small capitals to keep the focus on the elements.
 
 ### Slider, Dropdown, Input, Keybind and ColorPicker (Implemented)
 

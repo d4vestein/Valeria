@@ -85,6 +85,8 @@ function Toggle.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
 	})
 	Theme.Bind(self.Knob, "BackgroundColor3", "OnAccent")
+	self.Gradient = Theme.Gradient(self.Track)
+	Theme.Interactive(self.Row, "Element")
 
 	self:_Render(false)
 
@@ -104,7 +106,8 @@ function Toggle:_Render(animate)
 	else
 		self.Knob.Position = target
 	end
-	Theme.Bind(self.Track, "BackgroundColor3", self.Value and "Accent" or "Outline", animate)
+	self.Gradient.Enabled = self.Value
+	Theme.Bind(self.Track, "BackgroundColor3", self.Value and "Neutral" or "Outline", animate)
 end
 
 function Toggle:SetValue(value)

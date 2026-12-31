@@ -102,4 +102,51 @@ kb:SetKey(Enum.KeyCode.H)
 check(#keys2 == 1, "destroyed keybind fires nothing")
 
 V:Unload()
+
+env.Valeria = nil
+Mock.UserInputService.TouchEnabled = false
+Mock.UserInputService.KeyboardEnabled = true
+local D = load()
+local DW = D:CreateWindow({})
+local DG = DW:AddTab("Main"):AddGroupbox("G")
+local row = DG:AddToggle("Hover", {Text = "h"}).Row
+local colors = D.Theme.Colors
+check(row.BackgroundColor3 == colors.Element, "row starts at Element")
+row.MouseEnter:Fire()
+check(row.BackgroundColor3 == colors.Hover, "hover lightens row on desktop")
+row.InputBegan:Fire(Mock.Input("MouseButton1", 0, 0))
+check(row.BackgroundColor3 == colors.Pressed, "press darkens row further")
+Mock.UserInputService.InputEnded:Fire(Mock.Input("MouseButton1", 0, 0))
+check(row.BackgroundColor3 == colors.Element, "release anywhere restores row")
+row.MouseEnter:Fire()
+row.MouseLeave:Fire()
+check(row.BackgroundColor3 == colors.Element, "leaving restores row")
+for _, name in ipairs(D.Theme.List()) do
+	local theme = D.Theme.Presets[name]
+	check(theme.Hover ~= theme.Element and theme.Pressed ~= theme.Hover, name .. " has distinct hover and pressed colors")
+end
+
+local kb = DG:AddKeybind("Bind", {Text = "k"})
+kb.Button.Activated:Fire()
+check(kb.Listening and kb.Button.BackgroundColor3 == colors.Accent and kb.Button.TextColor3 == colors.OnAccent, "listening keybind is highlighted")
+kb.Button.InputBegan:Fire(Mock.Input("MouseButton1", 0, 0))
+Mock.UserInputService.InputEnded:Fire(Mock.Input("MouseButton1", 0, 0))
+check(kb.Listening and kb.Button.BackgroundColor3 == colors.Accent, "press feedback keeps listening highlight")
+D:Unload()
+check(Mock.UserInputService.InputEnded:Count() == 0, "unload removes press-release listener")
+
+env.Valeria = nil
+Mock.UserInputService.TouchEnabled = true
+Mock.UserInputService.KeyboardEnabled = false
+local M = load()
+local MW = M:CreateWindow({})
+local mrow = MW:AddTab("Main"):AddGroupbox("G"):AddToggle("Touch", {Text = "t"}).Row
+mrow.MouseEnter:Fire()
+check(mrow.BackgroundColor3 == M.Theme.Colors.Element, "no sticky hover on touch devices")
+mrow.InputBegan:Fire(Mock.Input("Touch", 0, 0))
+check(mrow.BackgroundColor3 == M.Theme.Colors.Pressed, "touch press shows feedback")
+Mock.UserInputService.InputEnded:Fire(Mock.Input("Touch", 0, 0))
+check(mrow.BackgroundColor3 == M.Theme.Colors.Element, "touch release restores row")
+M:Unload()
+
 print(("all %d checks passed"):format(passed))

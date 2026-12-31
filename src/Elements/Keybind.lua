@@ -74,6 +74,9 @@ function Keybind.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Button, "BackgroundColor3", "Surface")
+	Theme.Interactive(self.Button, function()
+		return self.Listening and "Accent" or "Surface"
+	end)
 	Theme.Bind(self.Button, "TextColor3", "TextDim")
 
 	self:_UpdateKeyText()
@@ -125,6 +128,7 @@ function Keybind:StartListening(state)
 	self.Listening = state
 	self:_UpdateKeyText()
 	Theme.Bind(self.Button, "BackgroundColor3", state and "Accent" or "Surface", true)
+	Theme.Bind(self.Button, "TextColor3", state and "OnAccent" or "TextDim", true)
 end
 
 function Keybind:SetKey(key)

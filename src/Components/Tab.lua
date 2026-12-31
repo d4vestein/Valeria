@@ -1,6 +1,7 @@
 local Groupbox = require("Components/Groupbox")
 local Maid = require("Core/Maid")
 local Theme = require("Core/Theme")
+local Tween = require("Core/Tween")
 local Util = require("Core/Util")
 
 local Tab = {}
@@ -44,7 +45,9 @@ function Tab.new(window, name)
 	}, {
 		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
 	})
-	Theme.Bind(self.Indicator, "BackgroundColor3", "Accent")
+	Theme.Bind(self.Indicator, "BackgroundColor3", "Neutral")
+	self.IndicatorGradient = Theme.Gradient(self.Indicator)
+	self.IndicatorGradient.Rotation = 90
 
 	self.Page = Util.Create("ScrollingFrame", {
 		Name = name,
@@ -79,6 +82,12 @@ function Tab.new(window, name)
 
 	self.Maid:Give(self.Button.Activated:Connect(function()
 		self:Select()
+	end))
+	self.Maid:Give(self.Button.MouseEnter:Connect(function()
+		self.Button.BackgroundTransparency = 0
+	end))
+	self.Maid:Give(self.Button.MouseLeave:Connect(function()
+		self.Button.BackgroundTransparency = self.Selected and 0 or 1
 	end))
 
 	self:_ApplyMode(window.Compact)
@@ -130,6 +139,10 @@ end
 function Tab:_SetSelected(state)
 	self.Selected = state
 	self.Page.Visible = state
+	if state then
+		self.Page.Position = UDim2.fromOffset(0, 6)
+		Tween.Play(self.Page, {Position = UDim2.fromOffset(0, 0)}, Tween.Normal)
+	end
 	self.Indicator.Visible = state
 	self.Button.BackgroundTransparency = state and 0 or 1
 	Theme.Bind(self.Button, "TextColor3", state and "Text" or "TextDim", true)

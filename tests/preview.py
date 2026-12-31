@@ -1,3 +1,4 @@
+import math
 import json
 import subprocess
 import sys
@@ -20,7 +21,7 @@ DEFAULTS = {
     "FillDirection": "Vertical", "SortOrder": "Name", "Padding": (0, 0),
     "HorizontalAlignment": "Left", "VerticalAlignment": "Top",
     "CornerRadius": (0, 8), "Thickness": 1, "Color": (0, 0, 0),
-    "ScrollBarThickness": 12, "ScrollBarImageColor3": (0, 0, 0),
+    "ScrollBarThickness": 12, "Rotation": 0, "Enabled": True, "ScrollBarImageColor3": (0, 0, 0),
     "AutomaticCanvasSize": "None", "TextWrapped": False, "TextTruncate": "None", "TextYAlignment": "Center",
     "PlaceholderText": "", "PlaceholderColor3": (120, 120, 140), "TextEditable": True, "PaddingTop": (0, 0), "PaddingBottom": (0, 0),
     "PaddingLeft": (0, 0), "PaddingRight": (0, 0),
@@ -31,7 +32,7 @@ _fonts = {}
 
 
 def font_for(name, size):
-    bold = "Bold" in name
+    bold = "Bold" in name or "Black" in name
     key = (bold, round(size * SS * 0.95))
     if key not in _fonts:
         file = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
@@ -46,6 +47,8 @@ def decode(value):
             return data
         if kind == "Color3":
             return tuple(round(c * 255) for c in data)
+        if kind == "ColorSequence":
+            return tuple(tuple(round(c * 255) for c in point) for point in data)
         return tuple(data)
     return value
 
@@ -243,7 +246,27 @@ def draw(node, canvas, clips):
         d = ImageDraw.Draw(layer)
         box = (x - left, y - top, x - left + w - 1, y - top + h - 1)
         alpha = round(255 * (1 - node.get("BackgroundTransparency")))
-        if alpha > 0:
+        gradient = node.child("UIGradient")
+        if alpha > 0 and gradient is not None and gradient.get("Enabled") is not False and gradient.has("Color"):
+            first, last = gradient.get("Color")
+            base = node.get("BackgroundColor3")
+            c0 = tuple(round(a * b / 255) for a, b in zip(base, first))
+            c1 = tuple(round(a * b / 255) for a, b in zip(base, last))
+            rotation = math.radians(gradient.get("Rotation") or 0)
+            dx, dy = math.cos(rotation), math.sin(rotation)
+            bw, bh = box[2] - box[0] + 1, box[3] - box[1] + 1
+            ramp = Image.new("RGBA", (bw, bh))
+            span = abs(dx) * bw + abs(dy) * bh or 1
+            pixels = ramp.load()
+            for yy in range(bh):
+                for xx in range(bw):
+                    t = ((xx - bw / 2) * dx + (yy - bh / 2) * dy) / span + 0.5
+                    t = min(max(t, 0), 1)
+                    pixels[xx, yy] = tuple(round(c0[i] + (c1[i] - c0[i]) * t) for i in range(3)) + (alpha,)
+            mask = Image.new("L", (bw, bh), 0)
+            ImageDraw.Draw(mask).rounded_rectangle((0, 0, bw - 1, bh - 1), radius=radius, fill=255)
+            layer.paste(ramp, (box[0], box[1]), mask)
+        elif alpha > 0:
             d.rounded_rectangle(box, radius=radius, fill=(*node.get("BackgroundColor3"), alpha))
         if node.cls in GUI and node.get("BorderSizePixel") > 0 and not node.child("UICorner"):
             b = node.get("BorderSizePixel") * SS
@@ -298,7 +321,7 @@ def lint(node, report, parent_visible=True, parent=None):
         if (node.w <= 0 or node.h <= 0) and node.get("Name") != "Bar" and not (node.get("BackgroundTransparency") == 1 and not visible_guis(node)):
             report.append(f"zero size {node.w:.0f}x{node.h:.0f}: {node.path()}")
         if parent is not None and parent.cls != "ScrollingFrame" and not parent.get("ClipsDescendants") \
-                and node.get("Name") != "Knob":
+                and node.get("Name") not in ("Knob", "Shadow"):
             tol = 1.0
             if node.ax < parent.ax - tol or node.ay < parent.ay - tol or \
                     node.ax + node.w > parent.ax + parent.w + tol or node.ay + node.h > parent.ay + parent.h + tol:

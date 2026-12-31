@@ -98,7 +98,8 @@ function Controls.Slider(parent, order, config)
 	}, {
 		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
 	})
-	Theme.Bind(fill, "BackgroundColor3", "Accent")
+	Theme.Bind(fill, "BackgroundColor3", "Neutral")
+	Theme.Gradient(fill)
 
 	local knob = Util.Create("Frame", {
 		Name = "Knob",
@@ -110,7 +111,13 @@ function Controls.Slider(parent, order, config)
 	}, {
 		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
 	})
-	Theme.Bind(knob, "BackgroundColor3", "Accent")
+	Theme.Bind(knob, "BackgroundColor3", "OnAccent")
+	local knobStroke = Util.Create("UIStroke", {
+		Thickness = 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = knob,
+	})
+	Theme.Bind(knobStroke, "Color", "Accent2")
 	self.Fill = fill
 	self.Knob = knob
 

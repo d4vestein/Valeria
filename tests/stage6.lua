@@ -253,7 +253,7 @@ check(V.Options.Speed == reused, "index reusable after destroy")
 G:Destroy()
 check(next(V.Options) == nil, "groupbox destroy clears options")
 check(Mock.UserInputService.InputBegan:Count() == 1, "groupbox destroy leaves only the window hotkey listener")
-check(Mock.UserInputService.InputChanged:Count() == 1 and Mock.UserInputService.InputEnded:Count() == 1, "groupbox destroy leaves only window drag listeners")
+check(Mock.UserInputService.InputChanged:Count() == 1 and Mock.UserInputService.InputEnded:Count() == 2, "groupbox destroy leaves only window drag and library listeners")
 
 local G2 = T:AddGroupbox("Second", "Right")
 G2:AddSlider("Kept", {Text = "k", Min = 0, Max = 1})

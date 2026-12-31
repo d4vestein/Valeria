@@ -45,9 +45,9 @@ function Groupbox.new(tab, column, title)
 
 	self.TitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Title",
-		Text = title,
-		Font = Enum.Font.GothamBold,
-		TextSize = 13,
+		Text = string.upper(title),
+		Font = Enum.Font.GothamMedium,
+		TextSize = 11,
 		Size = UDim2.new(1, 0, 0, TITLE_HEIGHT),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -56,7 +56,7 @@ function Groupbox.new(tab, column, title)
 	}), {
 		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}),
 	})
-	Theme.Bind(self.TitleLabel, "TextColor3", "Text")
+	Theme.Bind(self.TitleLabel, "TextColor3", "TextDim")
 
 	local divider = Util.Create("Frame", {
 		Name = "Divider",
@@ -140,7 +140,7 @@ function Groupbox:AddColorPicker(index, options)
 end
 
 function Groupbox:SetTitle(text)
-	self.TitleLabel.Text = Util.Validate(text, "string", "SetTitle text")
+	self.TitleLabel.Text = string.upper(Util.Validate(text, "string", "SetTitle text"))
 end
 
 function Groupbox:Destroy()

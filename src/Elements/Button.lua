@@ -42,6 +42,11 @@ function Button.new(groupbox, options)
 		Theme.Bind(self.Frame, "BackgroundColor3", "Element", true)
 		Theme.Bind(self.Frame, "TextColor3", "Text", true)
 	end
+	if not Util.IsMobile() then
+		self.Frame.MouseEnter:Connect(function()
+			Theme.Bind(self.Frame, "BackgroundColor3", "Hover", true)
+		end)
+	end
 	self.Frame.MouseButton1Up:Connect(release)
 	self.Frame.MouseLeave:Connect(release)
 	self.Frame.Activated:Connect(function()

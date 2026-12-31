@@ -1,4 +1,4 @@
-local EXPECTED_VERSION = "0.8.2"
+local EXPECTED_VERSION = "0.9.0"
 local CONFIG_FOLDER = "ValeriaSelfTest"
 
 local UserInputService = game:GetService("UserInputService")

@@ -87,6 +87,16 @@ UDim2 = {
 local Color3MT = {__rbxtype = "Color3", __eq = function(a, b)
 	return a.R == b.R and a.G == b.G and a.B == b.B
 end}
+local ColorSequenceMT = {__rbxtype = "ColorSequence"}
+ColorSequence = {new = function(first, last)
+	return setmetatable({Keypoints = {first, last}}, ColorSequenceMT)
+end}
+
+local NumberSequenceMT = {__rbxtype = "NumberSequence"}
+NumberSequence = {new = function(...)
+	return setmetatable({Values = {...}}, NumberSequenceMT)
+end}
+
 Color3 = {fromRGB = function(r, g, b)
 	return setmetatable({R = r / 255, G = g / 255, B = b / 255}, Color3MT)
 end}

@@ -1,6 +1,7 @@
 local Base = require("Elements/Base")
 local Signal = require("Core/Signal")
 local Theme = require("Core/Theme")
+local Tween = require("Core/Tween")
 local Util = require("Core/Util")
 
 local Dropdown = {}
@@ -66,6 +67,7 @@ function Dropdown.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Button, "BackgroundColor3", "Element")
+	Theme.Interactive(self.Button, "Element")
 
 	self.Label = Util.Create("TextLabel", Util.Text({
 		Name = "Text",
@@ -187,6 +189,15 @@ function Dropdown:_RebuildList()
 		})
 		Theme.Bind(row, "BackgroundColor3", "Accent")
 		Theme.Bind(row, "TextColor3", self.Selected[value] and "OnAccent" or "TextDim")
+		if not self.Selected[value] then
+			row.MouseEnter:Connect(function()
+				row.BackgroundTransparency = 0
+				Theme.Bind(row, "BackgroundColor3", "Hover", true)
+			end)
+			row.MouseLeave:Connect(function()
+				row.BackgroundTransparency = 1
+			end)
+		end
 		row.Activated:Connect(function()
 			self:_Click(value)
 		end)
@@ -328,6 +339,9 @@ function Dropdown:SetOpen(state)
 	self.Arrow.Text = state and "\u{25B4}" or "\u{25BE}"
 	if state then
 		self:_RebuildList()
+		local target = self.List.Size
+		self.List.Size = UDim2.new(1, 0, 0, 0)
+		Tween.Play(self.List, {Size = target}, Tween.Fast)
 	end
 end
 

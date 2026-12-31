@@ -69,6 +69,7 @@ function Notify.new(valeria, options)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = valeria.NotifyOrder,
+		ZIndex = 10,
 		Parent = valeria.NotifyHolder,
 	}), {
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 6)}),
@@ -125,7 +126,8 @@ function Notify.new(valeria, options)
 		LayoutOrder = 3,
 		Parent = self.Frame,
 	})
-	Theme.Bind(self.Bar, "BackgroundColor3", "Accent")
+	Theme.Bind(self.Bar, "BackgroundColor3", "Neutral")
+	Theme.Gradient(self.Bar)
 	Tween.Play(self.Bar, {Size = UDim2.new(0, 0, 0, 2)}, TweenInfo.new(duration, Enum.EasingStyle.Linear))
 
 	self.Frame.Activated:Connect(function()

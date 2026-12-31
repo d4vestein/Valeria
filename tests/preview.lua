@@ -33,6 +33,11 @@ local function serialize(value)
 		return ('{"t":"Color3","v":[%s,%s,%s]}'):format(number(value.R), number(value.G), number(value.B))
 	elseif kind == "EnumItem" then
 		return ('{"t":"Enum","v":"%s"}'):format(value.Name)
+	elseif kind == "ColorSequence" then
+		return ('{"t":"ColorSequence","v":[[%s,%s,%s],[%s,%s,%s]]}'):format(
+			number(value.Keypoints[1].R), number(value.Keypoints[1].G), number(value.Keypoints[1].B),
+			number(value.Keypoints[2].R), number(value.Keypoints[2].G), number(value.Keypoints[2].B)
+		)
 	elseif kind == "Vector2" then
 		return ('{"t":"Vector2","v":[%s,%s]}'):format(number(value.X), number(value.Y))
 	end
