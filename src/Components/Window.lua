@@ -11,6 +11,7 @@ local Window = {}
 Window.__index = Window
 
 local TOPBAR_HEIGHT = 38
+local CORNER = 8
 local SIDEBAR_WIDTH = 130
 local STRIP_HEIGHT = 36
 local COMPACT_WIDTH = 480
@@ -72,7 +73,7 @@ function Window.new(valeria, config)
 		Active = true,
 		Parent = valeria.Gui,
 	}, {
-		Util.Create("UICorner", {CornerRadius = UDim.new(0, 8)}),
+		Util.Create("UICorner", {CornerRadius = UDim.new(0, CORNER)}),
 	})
 	Theme.Bind(self.Frame, "BackgroundColor3", "Background")
 	self.Maid:Give(self.Frame)
@@ -89,17 +90,28 @@ function Window.new(valeria, config)
 		Size = UDim2.new(1, 0, 0, TOPBAR_HEIGHT),
 		BorderSizePixel = 0,
 		Parent = self.Frame,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(0, CORNER)}),
 	})
 	Theme.Bind(self.TopBar, "BackgroundColor3", "Surface")
 
-	local divider = Util.Create("Frame", {
+	self.TopBarFill = Util.Create("Frame", {
+		Name = "Fill",
+		Size = UDim2.new(1, 0, 0, CORNER),
+		Position = UDim2.new(0, 0, 1, -CORNER),
+		BorderSizePixel = 0,
+		Parent = self.TopBar,
+	})
+	Theme.Bind(self.TopBarFill, "BackgroundColor3", "Surface")
+
+	self.Divider = Util.Create("Frame", {
 		Name = "Divider",
 		Size = UDim2.new(1, 0, 0, 1),
 		Position = UDim2.new(0, 0, 1, -1),
 		BorderSizePixel = 0,
 		Parent = self.TopBar,
 	})
-	Theme.Bind(divider, "BackgroundColor3", "Outline")
+	Theme.Bind(self.Divider, "BackgroundColor3", "Outline")
 
 	local titleHolder = Util.Create("Frame", {
 		Name = "TitleHolder",
@@ -179,6 +191,25 @@ function Window.new(valeria, config)
 		Parent = self.Body,
 	})
 	Theme.Bind(self.Sidebar, "BackgroundColor3", "Surface")
+	self.SidebarCorner = Util.Create("UICorner", {Parent = self.Sidebar})
+
+	self.SidebarFillTop = Util.Create("Frame", {
+		Name = "FillTop",
+		Size = UDim2.new(1, 0, 0, CORNER),
+		BorderSizePixel = 0,
+		Parent = self.Sidebar,
+	})
+	Theme.Bind(self.SidebarFillTop, "BackgroundColor3", "Surface")
+
+	self.SidebarFillRight = Util.Create("Frame", {
+		Name = "FillRight",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.new(0, CORNER, 1, 0),
+		BorderSizePixel = 0,
+		Parent = self.Sidebar,
+	})
+	Theme.Bind(self.SidebarFillRight, "BackgroundColor3", "Surface")
 
 	self.SidebarEdge = Util.Create("Frame", {
 		Name = "Edge",
@@ -301,6 +332,9 @@ function Window:_CreateToggleButton()
 end
 
 function Window:_ApplyMode()
+	self.SidebarCorner.CornerRadius = UDim.new(0, self.Compact and 0 or CORNER)
+	self.SidebarFillTop.Visible = not self.Compact
+	self.SidebarFillRight.Visible = not self.Compact
 	if self.Compact then
 		self.Sidebar.Size = UDim2.new(1, 0, 0, STRIP_HEIGHT)
 		self.SidebarEdge.Size = UDim2.new(1, 0, 0, 1)
@@ -384,6 +418,8 @@ function Window:SetMinimized(state)
 	end
 	self.Minimized = state
 	self.MinimizeButton.Text = state and "+" or "\u{2013}"
+	self.TopBarFill.Visible = not state
+	self.Divider.Visible = not state
 	if not state then
 		self.Body.Visible = true
 	end

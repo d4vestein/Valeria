@@ -69,7 +69,7 @@ The self-test builds a window with every element, checks layout, values, themes,
 
 ## Status
 
-Version 0.8.1.
+Version 0.8.2. The window, title bar and sidebar now share the same rounded corners; 0.8.2 still needs a self-test run on Delta.
 
 | Executor | Device | Self-test |
 | --- | --- | --- |

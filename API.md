@@ -17,7 +17,7 @@ Running the script a second time automatically unloads the previous instance, so
 ```lua
 local Window = Valeria:CreateWindow({
 	Title = "Valeria",
-	Subtitle = "v0.8.1",
+	Subtitle = "v0.8.2",
 	ToggleKey = Enum.KeyCode.RightShift,
 	Size = UDim2.fromOffset(560, 380),
 	ToggleButton = nil,

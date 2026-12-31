@@ -280,7 +280,7 @@ def draw(node, canvas, clips):
         canvas.alpha_composite(layer, (left, top))
     child_clips = clips
     if node.get("ClipsDescendants") or node.cls == "ScrollingFrame":
-        child_clips = clips + [(x, y, w, h, radius)]
+        child_clips = clips + [(x, y, w, h, 0)]
     for k in sorted(node.kids, key=lambda c: c.get("ZIndex")):
         draw(k, canvas, child_clips)
 
@@ -316,6 +316,42 @@ def lint(node, report, parent_visible=True, parent=None):
         lint(k, report, parent_visible, node if node.cls in GUI else parent)
 
 
+def corner_overlaps(node, report):
+    if node.cls not in GUI or not node.get("Visible"):
+        return
+    radius = corner_radius(node)
+    if radius > 0.5:
+        corners = [
+            ("top-left", node.ax + 0.5, node.ay + 0.5),
+            ("top-right", node.ax + node.w - 0.5, node.ay + 0.5),
+            ("bottom-left", node.ax + 0.5, node.ay + node.h - 0.5),
+            ("bottom-right", node.ax + node.w - 0.5, node.ay + node.h - 0.5),
+        ]
+
+        def walk(child):
+            if child.cls not in GUI or not child.get("Visible"):
+                return
+            opaque = child.get("BackgroundTransparency") < 1 and child.w > 0 and child.h > 0
+            if opaque:
+                child_radius = corner_radius(child)
+                for name, px, py in corners:
+                    inside = child.ax <= px <= child.ax + child.w and child.ay <= py <= child.ay + child.h
+                    if not inside:
+                        continue
+                    cx = child.ax if "left" in name else child.ax + child.w
+                    cy = child.ay if "top" in name else child.ay + child.h
+                    ox = node.ax if "left" in name else node.ax + node.w
+                    oy = node.ay if "top" in name else node.ay + node.h
+                    matches = abs(cx - ox) <= 1 and abs(cy - oy) <= 1 and child_radius >= radius - 0.5
+                    if not matches:
+                        report.append(f"square corner over rounded {name} corner of {node.path()}: {child.path()}")
+            for grandchild in child.kids:
+                walk(grandchild)
+
+        for child in node.kids:
+            walk(child)
+
+
 def background(width, height):
     image = Image.new("RGBA", (width * SS, height * SS))
     d = ImageDraw.Draw(image)
@@ -341,6 +377,7 @@ def render(name, width, height, tree):
     report = []
     for k in root.kids:
         lint(k, report)
+        corner_overlaps(k, report)
         if k.cls in GUI and k.get("Visible") and (
                 k.ax < -1 or k.ay < -1 or k.ax + k.w > width + 1 or k.ay + k.h > height + 1):
             report.append(f"offscreen {k.path()}: ({k.ax:.0f},{k.ay:.0f},{k.w:.0f},{k.h:.0f}) screen=({width},{height})")
