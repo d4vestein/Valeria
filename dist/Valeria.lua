@@ -533,7 +533,6 @@ Window.__index = Window
 
 local TOPBAR_HEIGHT = 38
 local CORNER = 8
-local SHADOW_LAYERS = 7
 local SIDEBAR_WIDTH = 130
 local STRIP_HEIGHT = 36
 local COMPACT_WIDTH = 480
@@ -586,42 +585,14 @@ function Window.new(valeria, config)
 	self.X, self.Y = Window.Center(self.Width, self.Height, viewportWidth, viewportHeight)
 	self.Compact = Window.IsCompact(self.Width)
 
-	self.Holder = Util.Create("Frame", {
-		Name = "WindowHolder",
-		Size = UDim2.fromOffset(self.Width, self.Height),
-		Position = UDim2.fromOffset(self.X, self.Y),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Parent = valeria.Gui,
-	})
-	self.Maid:Give(self.Holder)
-
-	self.Shadows = {}
-	for layer = 1, SHADOW_LAYERS do
-		local spread = layer * 3
-		local shadow = Util.Create("Frame", {
-			Name = "Shadow",
-			Size = UDim2.new(1, spread * 2, 1, spread * 2),
-			Position = UDim2.fromOffset(-spread, -spread + 5),
-			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency = 0.955,
-			BorderSizePixel = 0,
-			ZIndex = 0,
-			Parent = self.Holder,
-		}, {
-			Util.Create("UICorner", {CornerRadius = UDim.new(0, CORNER + spread)}),
-		})
-		table.insert(self.Shadows, shadow)
-	end
-
 	self.Frame = Util.Create("Frame", {
 		Name = "Window",
 		Size = UDim2.fromOffset(self.Width, self.Height),
-		Position = UDim2.fromOffset(0, 0),
+		Position = UDim2.fromOffset(self.X, self.Y),
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 		Active = true,
-		Parent = self.Holder,
+		Parent = valeria.Gui,
 	}, {
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, CORNER)}),
 	})
@@ -925,8 +896,7 @@ end
 function Window:_ApplyLayout()
 	local height = self.Minimized and TOPBAR_HEIGHT or self.Height
 	self.Frame.Size = UDim2.fromOffset(self.Width, height)
-	self.Holder.Size = UDim2.fromOffset(self.Width, height)
-	self.Holder.Position = UDim2.fromOffset(self.X, self.Y)
+	self.Frame.Position = UDim2.fromOffset(self.X, self.Y)
 end
 
 function Window:SetPosition(x, y)
@@ -937,7 +907,7 @@ function Window:SetPosition(x, y)
 	self.X, self.Y = Drag.Clamp(
 		x, y, self.Width, self.Height, viewportWidth, viewportHeight, WINDOW_GRAB, TOPBAR_HEIGHT
 	)
-	self.Holder.Position = UDim2.fromOffset(self.X, self.Y)
+	self.Frame.Position = UDim2.fromOffset(self.X, self.Y)
 end
 
 function Window:Refit()
@@ -968,7 +938,7 @@ function Window:SetVisible(state)
 		return
 	end
 	self.Visible = state and true or false
-	self.Holder.Visible = self.Visible
+	self.Frame.Visible = self.Visible
 end
 
 function Window:Toggle()
@@ -989,7 +959,6 @@ function Window:SetMinimized(state)
 	end
 	local height = state and TOPBAR_HEIGHT or self.Height
 	local tween = Tween.Play(self.Frame, {Size = UDim2.fromOffset(self.Width, height)}, Tween.Normal)
-	Tween.Play(self.Holder, {Size = UDim2.fromOffset(self.Width, height)}, Tween.Normal)
 	tween.Completed:Connect(function()
 		if self.Minimized and not self.Destroyed then
 			self.Body.Visible = false
@@ -3432,7 +3401,7 @@ if type(env.Valeria) == "table" and type(env.Valeria.Unload) == "function" then
 end
 
 local Valeria = {
-	Version = "0.9.0",
+	Version = "0.9.1",
 	Options = {},
 	Toggles = {},
 	Windows = {},

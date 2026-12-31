@@ -17,7 +17,7 @@ Running the script a second time automatically unloads the previous instance, so
 ```lua
 local Window = Valeria:CreateWindow({
 	Title = "Valeria",
-	Subtitle = "v0.9.0",
+	Subtitle = "v0.9.1",
 	ToggleKey = Enum.KeyCode.RightShift,
 	Size = UDim2.fromOffset(560, 380),
 	ToggleButton = nil,
@@ -36,7 +36,7 @@ An invalid value raises an error that starts with `Valeria:` and names the offen
 
 ### Window behavior
 
-- The window has a soft drop shadow and opens with a short fade and scale animation.
+- The window opens with a short fade and scale animation.
 
 - The title bar can be dragged with the mouse or a finger. The window can never be dragged completely off the screen.
 - The minimize button collapses the window to its title bar. The close button destroys the window.

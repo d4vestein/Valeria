@@ -321,7 +321,7 @@ def lint(node, report, parent_visible=True, parent=None):
         if (node.w <= 0 or node.h <= 0) and node.get("Name") != "Bar" and not (node.get("BackgroundTransparency") == 1 and not visible_guis(node)):
             report.append(f"zero size {node.w:.0f}x{node.h:.0f}: {node.path()}")
         if parent is not None and parent.cls != "ScrollingFrame" and not parent.get("ClipsDescendants") \
-                and node.get("Name") not in ("Knob", "Shadow"):
+                and node.get("Name") not in ("Knob",):
             tol = 1.0
             if node.ax < parent.ax - tol or node.ay < parent.ay - tol or \
                     node.ax + node.w > parent.ax + parent.w + tol or node.ay + node.h > parent.ay + parent.h + tol:
