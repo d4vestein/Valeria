@@ -75,4 +75,8 @@ Version 0.8.1.
 | --- | --- | --- |
 | Delta 1.0.750.2046 | Mobile, touch only, 750x390 (GUI area 750x332 below the top bar) | 27 of 27 passed |
 
-The self-test does not cover how dragging and tapping feel by hand. Check that on each new device.
+The self-test does not cover how dragging and tapping feel by hand. For that, run the manual test, follow the six numbered groupboxes, then press "Copy report":
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/d4vestein/Valeria/main/tests/manual.lua"))()
+```
