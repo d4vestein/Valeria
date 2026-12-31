@@ -69,4 +69,10 @@ The self-test builds a window with every element, checks layout, values, themes,
 
 ## Status
 
-Version 0.8.1. Self-test on Delta 1.0.750 (mobile, 750x390): 24 of 26 checks passed on 0.8.0; the two failures (window and floating button under the Roblox top bar) are fixed in 0.8.1 and await a re-test.
+Version 0.8.1.
+
+| Executor | Device | Self-test |
+| --- | --- | --- |
+| Delta 1.0.750.2046 | Mobile, touch only, 750x390 (GUI area 750x332 below the top bar) | 27 of 27 passed |
+
+The self-test does not cover how dragging and tapping feel by hand. Check that on each new device.
