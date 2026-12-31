@@ -226,8 +226,8 @@ end)
 check("dropdown open, select and close", function()
 	local dropdown = Valeria.Options.SelfDropdown
 	dropdown:SetOpen(true)
-	settle()
-	assert(dropdown.List.Visible and dropdown.List.AbsoluteSize.Y > 60, "list height " .. dropdown.List.AbsoluteSize.Y)
+	task.wait(0.4)
+	assert(dropdown.List.Visible and dropdown.List.AbsoluteSize.Y > 60, "list height after open animation " .. dropdown.List.AbsoluteSize.Y)
 	dropdown:SetValue("C")
 	dropdown:SetOpen(false)
 	return dropdown.Value == "C" and callbacks.Dropdown == "C"
@@ -289,6 +289,13 @@ end
 local fileApi = type(env.writefile) == "function" and type(env.readfile) == "function" and type(env.isfile) == "function"
 if fileApi then
 	check("config save, change, load round trip", function()
+		Valeria.Toggles.SelfToggle:SetValue(true)
+		Valeria.Options.SelfSlider:SetValue(42)
+		Valeria.Options.SelfInput:SetValue("hello")
+		Valeria.Options.SelfDropdown:SetValue("C")
+		Valeria.Options.SelfMulti:SetValue({Y = true, Z = true})
+		Valeria.Options.SelfKeybind:SetKey(Enum.KeyCode.G)
+		Valeria.Options.SelfColor:SetValue(Color3.fromRGB(18, 52, 86))
 		Valeria:SetConfigFolder(CONFIG_FOLDER)
 		local ok, message = Valeria:SaveConfig("selftest")
 		assert(ok, "save failed: " .. tostring(message))
