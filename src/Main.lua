@@ -1,5 +1,6 @@
 local Config = require("Core/Config")
 local Executor = require("Core/Executor")
+local Icons = require("Core/Icons")
 local Maid = require("Core/Maid")
 local Notify = require("Components/Notify")
 local Theme = require("Core/Theme")
@@ -13,7 +14,7 @@ if type(env.Valeria) == "table" and type(env.Valeria.Unload) == "function" then
 end
 
 local Valeria = {
-	Version = "0.9.2",
+	Version = "0.10.0",
 	Options = {},
 	Toggles = {},
 	Windows = {},
@@ -21,6 +22,7 @@ local Valeria = {
 	NotifyOrder = 0,
 	ConfigFolder = "Valeria",
 	Theme = Theme,
+	Icons = Icons,
 	Executor = Executor,
 	Util = Util,
 	Maid = Maid.new(),

@@ -67,6 +67,7 @@ function Dropdown.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Button, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Button, Theme.RowStroke)
 	Theme.Interactive(self.Button, "Element")
 
 	self.Label = Util.Create("TextLabel", Util.Text({

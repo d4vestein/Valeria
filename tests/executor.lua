@@ -1,4 +1,4 @@
-local EXPECTED_VERSION = "0.9.2"
+local EXPECTED_VERSION = "0.10.0"
 local CONFIG_FOLDER = "ValeriaSelfTest"
 
 local UserInputService = game:GetService("UserInputService")
@@ -103,8 +103,8 @@ end)
 local Window, Tab, Left, Right
 check("create window, tab and groupboxes", function()
 	Window = Valeria:CreateWindow({Title = "Valeria", Subtitle = "self-test"})
-	Tab = Window:AddTab("Main")
-	Window:AddTab("Second")
+	Tab = Window:AddTab("Main", "house")
+	Window:AddTab("Second", "swords")
 	Left = Tab:AddGroupbox("Left side")
 	Right = Tab:AddGroupbox("Right side", "Right")
 end)
@@ -154,6 +154,24 @@ end)
 check("groupboxes grow to fit their elements", function()
 	assert(Left.Frame.AbsoluteSize.Y > 150, "left groupbox height " .. Left.Frame.AbsoluteSize.Y)
 	assert(Right.Frame.AbsoluteSize.Y > 120, "right groupbox height " .. Right.Frame.AbsoluteSize.Y)
+end)
+
+check("Lucide icon set loads", function()
+	local descriptor, reason = Valeria.Icons.Resolve("swords")
+	assert(descriptor, "swords: " .. tostring(reason))
+	return descriptor.Image:match("^rbxassetid://%d+$") ~= nil and descriptor.RectSize.X > 0
+end)
+
+check("tab icons are shown", function()
+	for _, tab in ipairs(Window.Tabs) do
+		assert(tab.Icon, tab.Name .. " has no icon")
+		local size = tab.Icon.AbsoluteSize
+		assert(size.X >= 12 and size.Y >= 12, tab.Name .. " icon size " .. tostring(size))
+		local button = tab.Button
+		local iconLeft = tab.Icon.AbsolutePosition.X
+		assert(iconLeft >= button.AbsolutePosition.X - 1, tab.Name .. " icon sticks out of its tab")
+		assert(iconLeft + size.X <= button.AbsolutePosition.X + button.AbsoluteSize.X + 1, tab.Name .. " icon sticks out on the right")
+	end
 end)
 
 check("tab buttons have a visible size", function()
@@ -273,8 +291,10 @@ check("every theme applies", function()
 end)
 
 check("notification appears above the window", function()
-	local note = Valeria:Notify({Title = "Valeria", Text = "Self-test notification", Duration = 3})
+	local note = Valeria:Notify({Title = "Valeria", Text = "Self-test notification", Duration = 3, Type = "Success"})
 	settle()
+	assert(note.Icon, "typed notification has no icon")
+	assert(note.Icon.AbsolutePosition.X + note.Icon.AbsoluteSize.X <= note.TitleLabel.AbsolutePosition.X + 1, "notification icon overlaps the title")
 	assert(note.Frame.AbsoluteSize.Y > 30, "notification height " .. note.Frame.AbsoluteSize.Y)
 	assert(Valeria.NotifyHolder.ZIndex > Window.Frame.ZIndex, "notification is not above the window")
 end)

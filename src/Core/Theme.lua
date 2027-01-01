@@ -16,6 +16,7 @@ Theme.Presets = {
 		TextDim = Color3.fromRGB(150, 150, 168),
 		Success = Color3.fromRGB(90, 200, 130),
 		Danger = Color3.fromRGB(235, 90, 90),
+		Warning = Color3.fromRGB(240, 180, 70),
 		OnAccent = Color3.fromRGB(255, 255, 255),
 		Accent2 = Color3.fromRGB(190, 90, 230),
 		Hover = Color3.fromRGB(46, 46, 58),
@@ -36,6 +37,7 @@ Theme.Presets = {
 		TextDim = Color3.fromRGB(130, 145, 175),
 		Success = Color3.fromRGB(80, 200, 140),
 		Danger = Color3.fromRGB(235, 90, 100),
+		Warning = Color3.fromRGB(240, 180, 70),
 		OnAccent = Color3.fromRGB(255, 255, 255),
 	},
 	Rose = {
@@ -52,6 +54,7 @@ Theme.Presets = {
 		TextDim = Color3.fromRGB(170, 150, 160),
 		Success = Color3.fromRGB(90, 200, 130),
 		Danger = Color3.fromRGB(235, 90, 90),
+		Warning = Color3.fromRGB(240, 180, 70),
 		OnAccent = Color3.fromRGB(255, 255, 255),
 	},
 	Light = {
@@ -66,8 +69,9 @@ Theme.Presets = {
 		Neutral = Color3.fromRGB(255, 255, 255),
 		Text = Color3.fromRGB(28, 28, 38),
 		TextDim = Color3.fromRGB(96, 96, 116),
-		Success = Color3.fromRGB(40, 160, 90),
+		Success = Color3.fromRGB(24, 130, 70),
 		Danger = Color3.fromRGB(210, 60, 60),
+		Warning = Color3.fromRGB(160, 100, 0),
 		OnAccent = Color3.fromRGB(255, 255, 255),
 	},
 }
@@ -144,6 +148,19 @@ function Theme.Gradient(instance, from, to)
 	table.insert(bindings, properties.Gradient)
 	apply(properties.Gradient, false)
 	return gradient
+end
+
+Theme.RowStroke = 0.55
+
+function Theme.Stroke(instance, transparency)
+	local stroke = Util.Create("UIStroke", {
+		Thickness = 1,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Transparency = transparency or 0,
+		Parent = instance,
+	})
+	Theme.Bind(stroke, "Color", "Outline")
+	return stroke
 end
 
 local pressed = nil

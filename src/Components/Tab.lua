@@ -1,4 +1,5 @@
 local Groupbox = require("Components/Groupbox")
+local Icons = require("Core/Icons")
 local Maid = require("Core/Maid")
 local Theme = require("Core/Theme")
 local Tween = require("Core/Tween")
@@ -12,8 +13,11 @@ local PAGE_PADDING = 8
 local COLUMN_GAP = 8
 local SELECTED_TINT = 0.84
 local HOVER_TINT = 0.93
+local PAD = 12
+local ICON_SIZE = 16
+local ICON_GAP = 8
 
-function Tab.new(window, name)
+function Tab.new(window, name, icon)
 	local self = setmetatable({}, Tab)
 	self.Window = window
 	self.Name = name
@@ -21,6 +25,9 @@ function Tab.new(window, name)
 	self.Selected = false
 	self.Destroyed = false
 	self.Groupboxes = {}
+
+	self.PadLeft = PAD
+	self.Padding = Util.Create("UIPadding", {PaddingLeft = UDim.new(0, PAD), PaddingRight = UDim.new(0, PAD)})
 
 	self.Button = Util.Create("TextButton", Util.Text({
 		Name = name,
@@ -33,7 +40,7 @@ function Tab.new(window, name)
 		Parent = window.TabList,
 	}), {
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 6)}),
-		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}),
+		self.Padding,
 	})
 	Theme.Bind(self.Button, "BackgroundColor3", "Accent")
 	Theme.Bind(self.Button, "TextColor3", "TextDim")
@@ -94,9 +101,47 @@ function Tab.new(window, name)
 		self.Button.BackgroundTransparency = self.Selected and SELECTED_TINT or 1
 	end))
 
+	self:SetIcon(icon)
 	self:_ApplyMode(window.Compact)
 
 	return self
+end
+
+function Tab:SetIcon(icon)
+	if self.Destroyed then
+		return
+	end
+	if icon ~= nil then
+		Icons.Check(icon, "tab icon")
+	end
+	if self.Icon then
+		self.Icon:Destroy()
+		self.Icon = nil
+	end
+	if icon ~= nil then
+		self.Icon = Icons.Create(self.Button, icon, {
+			Size = UDim2.fromOffset(ICON_SIZE, ICON_SIZE),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, -(ICON_SIZE + ICON_GAP), 0.5, 0),
+		})
+	end
+	if self.Icon then
+		Theme.Bind(self.Icon, "ImageColor3", self.Selected and "Accent" or "TextDim")
+	end
+	self.PadLeft = self.Icon and PAD + ICON_SIZE + ICON_GAP or PAD
+	self.Padding.PaddingLeft = UDim.new(0, self.PadLeft)
+	self:_ApplyIndicator(self.Window.Compact)
+end
+
+function Tab:_ApplyIndicator(compact)
+	local left = self.PadLeft
+	if compact then
+		self.Indicator.Size = UDim2.new(1, left - PAD, 0, 2)
+		self.Indicator.Position = UDim2.new(0, PAD - left, 1, -3)
+	else
+		self.Indicator.Size = UDim2.new(0, 3, 0.6, 0)
+		self.Indicator.Position = UDim2.new(0, 3 - left, 0.2, 0)
+	end
 end
 
 function Tab:_CreateColumn(name, order)
@@ -125,8 +170,6 @@ function Tab:_ApplyMode(compact)
 		self.Button.AutomaticSize = Enum.AutomaticSize.X
 		self.Button.TextXAlignment = Enum.TextXAlignment.Center
 		self.Button.TextTruncate = Enum.TextTruncate.None
-		self.Indicator.Size = UDim2.new(0.6, 0, 0, 2)
-		self.Indicator.Position = UDim2.new(0.2, 0, 1, -3)
 	else
 		self.PageLayout.FillDirection = Enum.FillDirection.Horizontal
 		self.Left.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
@@ -135,9 +178,8 @@ function Tab:_ApplyMode(compact)
 		self.Button.AutomaticSize = Enum.AutomaticSize.None
 		self.Button.TextXAlignment = Enum.TextXAlignment.Left
 		self.Button.TextTruncate = Enum.TextTruncate.AtEnd
-		self.Indicator.Size = UDim2.new(0, 3, 0.6, 0)
-		self.Indicator.Position = UDim2.new(0, -9, 0.2, 0)
 	end
+	self:_ApplyIndicator(compact)
 end
 
 function Tab:_SetSelected(state)
@@ -150,6 +192,9 @@ function Tab:_SetSelected(state)
 	self.Indicator.Visible = state
 	self.Button.BackgroundTransparency = state and SELECTED_TINT or 1
 	Theme.Bind(self.Button, "TextColor3", state and "Text" or "TextDim", true)
+	if self.Icon then
+		Theme.Bind(self.Icon, "ImageColor3", state and "Accent" or "TextDim", true)
+	end
 end
 
 function Tab:Select()

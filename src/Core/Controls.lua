@@ -48,6 +48,7 @@ function Controls.Slider(parent, order, config)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(frame, "BackgroundColor3", "Element")
+	Theme.Stroke(frame, Theme.RowStroke)
 	self.Frame = frame
 
 	local label = Util.Create("TextLabel", Util.Text({
@@ -57,7 +58,7 @@ function Controls.Slider(parent, order, config)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Position = UDim2.fromOffset(10, 4),
-		Size = UDim2.new(1, -90, 0, 20),
+		Size = UDim2.new(1, -110, 0, 20),
 		Parent = frame,
 	}))
 	Theme.Bind(label, "TextColor3", "Text")
@@ -66,15 +67,20 @@ function Controls.Slider(parent, order, config)
 	local valueLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Value",
 		Text = "",
-		TextSize = 13,
+		TextSize = 12,
+		BackgroundTransparency = 0,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 4),
 		Size = UDim2.new(0, 0, 0, 20),
 		AutomaticSize = Enum.AutomaticSize.X,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = frame,
-	}))
-	Theme.Bind(valueLabel, "TextColor3", "TextDim")
+	}), {
+		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
+		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}),
+	})
+	Theme.Bind(valueLabel, "BackgroundColor3", "Surface")
+	Theme.Bind(valueLabel, "TextColor3", "Text")
 	self.ValueLabel = valueLabel
 
 	local track = Util.Create("Frame", {

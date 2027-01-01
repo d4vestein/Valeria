@@ -1,4 +1,21 @@
 local env = getgenv()
+Mock.NoThumbnail = true
+game.HttpGet = function()
+	return [[return {["48px"] = {
+		swords = {1, {48, 48}, {0, 0}},
+		eye = {1, {48, 48}, {0, 0}},
+		["map-pin"] = {1, {48, 48}, {0, 0}},
+		settings = {1, {48, 48}, {0, 0}},
+		home = {1, {48, 48}, {0, 0}},
+		info = {1, {48, 48}, {0, 0}},
+		["circle-check"] = {1, {48, 48}, {0, 0}},
+		["triangle-alert"] = {1, {48, 48}, {0, 0}},
+		["circle-x"] = {1, {48, 48}, {0, 0}},
+		user = {1, {48, 48}, {0, 0}},
+		zap = {1, {48, 48}, {0, 0}},
+		crosshair = {1, {48, 48}, {0, 0}},
+	}}]]
+end
 Mock.FreezeLongTweens = true
 
 local function load()
@@ -63,7 +80,7 @@ local function dump(instance)
 end
 
 local function fill(window)
-	local main = window:AddTab("Main")
+	local main = window:AddTab("Main", "home")
 	local player = main:AddGroupbox("Player")
 	player:AddLabel("Movement options. This label is long enough to wrap onto a second line.")
 	player:AddToggle("God", {Text = "God mode", Default = true})
@@ -80,11 +97,11 @@ local function fill(window)
 	local more = main:AddGroupbox("Extra settings", "Left")
 	more:AddToggle("LongName", {Text = "A toggle with a very long caption that must truncate", Default = true})
 	more:AddButton({Text = "Another action"})
-	local visuals = window:AddTab("Visuals")
+	local visuals = window:AddTab("Visuals", "eye")
 	visuals:AddGroupbox("ESP"):AddToggle("Boxes", {Text = "Boxes"})
-	window:AddTab("Teleport")
-	window:AddTab("Settings")
-	window:AddTab("Credits")
+	window:AddTab("Teleport", "map-pin")
+	window:AddTab("Settings", "settings")
+	window:AddTab("Credits", "user")
 	return main
 end
 
@@ -94,7 +111,7 @@ local function scenario(name, width, height, touch, action)
 	Mock.UserInputService.KeyboardEnabled = not touch
 	local V = load()
 	Mock.SetViewport(V.Gui, width, height)
-	local window = V:CreateWindow({Title = "Valeria", Subtitle = "v" .. V.Version})
+	local window = V:CreateWindow({Title = "Valeria", Subtitle = "v" .. V.Version, Icon = "zap"})
 	fill(window)
 	if action then
 		action(V, window)
@@ -124,8 +141,8 @@ scenario("desktop_colors", 1280, 720, false, function(V)
 	V.Options.Accent:SetOpen(true)
 end)
 scenario("phone_landscape_notify", 800, 360, true, function(V)
-	V:Notify({Title = "Loaded", Text = "Valeria is ready. Tap a notification to close it.", Duration = 10})
-	V:Notify({Title = "Config", Text = "Saved", Duration = 10})
+	V:Notify({Title = "Loaded", Text = "Valeria is ready. Tap a notification to close it.", Duration = 10, Type = "Info"})
+	V:Notify({Title = "Config saved", Text = "Saved as main.json", Duration = 10, Type = "Success"})
 end)
 scenario("phone_portrait", 390, 780, true)
 scenario("light", 1280, 720, false, function(V)

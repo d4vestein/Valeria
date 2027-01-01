@@ -64,8 +64,14 @@ end
 
 Mock = {typeof = typeof, warn = warn, Warnings = warnings, Signal = SignalClass, Data = setmetatable({}, {__mode = "k"})}
 
+local Vector2MT = {__rbxtype = "Vector2", __eq = function(a, b)
+	return a.X == b.X and a.Y == b.Y
+end,
+	__tostring = function(v)
+		return ("%s, %s"):format(tostring(v.X), tostring(v.Y))
+	end}
 Vector2 = {new = function(x, y)
-	return setmetatable({X = x, Y = y}, {__rbxtype = "Vector2"})
+	return setmetatable({X = x or 0, Y = y or 0}, Vector2MT)
 end}
 Vector3 = {new = function(x, y, z)
 	return setmetatable({X = x, Y = y, Z = z or 0}, {__rbxtype = "Vector3"})
@@ -205,6 +211,24 @@ function InstanceClass.Destroy(self)
 	end
 end
 
+function InstanceClass.FindFirstChildOfClass(self, className)
+	for _, child in ipairs(Mock.ChildrenOf(self)) do
+		if Mock.Data[child].ClassName == className then
+			return child
+		end
+	end
+	return nil
+end
+
+function InstanceClass.GetFullName(self)
+	local names, node = {}, self
+	while node do
+		table.insert(names, 1, node.Name or node.ClassName)
+		node = node.Parent
+	end
+	return table.concat(names, ".")
+end
+
 function InstanceClass.IsA(self, className)
 	local data = Mock.Data[self]
 	if className == "TextButton" or className == "TextLabel" or className == "Frame" then
@@ -267,7 +291,9 @@ end
 Mock.Clock = 0
 Mock.Timers = {}
 
-task = {delay = function(seconds, fn, ...)
+task = {spawn = function(fn, ...)
+	fn(...)
+end, delay = function(seconds, fn, ...)
 	local args = table.pack(...)
 	table.insert(Mock.Timers, {At = Mock.Clock + seconds, Fn = function()
 		fn(table.unpack(args, 1, args.n))
@@ -316,7 +342,7 @@ end}
 Mock.CoreGui = Instance.new("Folder")
 Mock.PlayerGui = Instance.new("Folder")
 Mock.PlayerGui.Name = "PlayerGui"
-Mock.LocalPlayer = {WaitForChild = function(_, name)
+Mock.LocalPlayer = {DisplayName = "Dave", Name = "davesteinn", UserId = 42, WaitForChild = function(_, name)
 	assert(name == "PlayerGui")
 	return Mock.PlayerGui
 end}
@@ -523,7 +549,12 @@ local services = {
 	UserInputService = Mock.UserInputService,
 	TweenService = Mock.TweenService,
 	CoreGui = Mock.CoreGui,
-	Players = {LocalPlayer = Mock.LocalPlayer},
+	Players = {LocalPlayer = Mock.LocalPlayer, GetUserThumbnailAsync = function(_, userId)
+		if Mock.NoThumbnail then
+			error("thumbnail unavailable")
+		end
+		return "rbxthumb://type=AvatarHeadShot&id=" .. userId .. "&w=48&h=48"
+	end},
 }
 
 Mock.Services = services

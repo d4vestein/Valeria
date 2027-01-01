@@ -51,6 +51,7 @@ function Toggle.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Row, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Row, Theme.RowStroke)
 
 	self.Label = Util.Create("TextLabel", Util.Text({
 		Name = "Text",

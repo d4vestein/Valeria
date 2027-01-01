@@ -180,13 +180,23 @@ end
 return Groupbox
 end
 __modules["Components/Notify"] = function(require)
+local Icons = require("Core/Icons")
 local Theme = require("Core/Theme")
 local Tween = require("Core/Tween")
 local Util = require("Core/Util")
 
 local Notify = {}
 
-local ALLOWED = {Title = true, Text = true, Duration = true}
+local ALLOWED = {Title = true, Text = true, Duration = true, Icon = true, Type = true}
+local TYPES = {
+	Info = {Key = "Accent", Icon = "info"},
+	Success = {Key = "Success", Icon = "circle-check"},
+	Warning = {Key = "Warning", Icon = "triangle-alert"},
+	Error = {Key = "Danger", Icon = "circle-x"},
+}
+local ICON_SIZE = 18
+local ICON_GAP = 10
+local PAD_LEFT = 14
 local WIDTH = 280
 local MARGIN = 12
 local MAX_VISIBLE = 5
@@ -233,6 +243,21 @@ function Notify.new(valeria, options)
 		end
 	end
 
+	local kind = nil
+	if options.Type ~= nil then
+		kind = TYPES[options.Type]
+		if not kind then
+			error(("Valeria: Notify Type must be \"Info\", \"Success\", \"Warning\" or \"Error\", got %s"):format(tostring(options.Type)), 3)
+		end
+	end
+	local iconValue = options.Icon
+	if iconValue ~= nil then
+		Icons.Check(iconValue, "Notify Icon")
+	elseif kind then
+		iconValue = kind.Icon
+	end
+	local colorKey = kind and kind.Key or "Accent"
+
 	local active = valeria.Notifications
 	while #active >= MAX_VISIBLE do
 		active[1]:Dismiss()
@@ -258,21 +283,40 @@ function Notify.new(valeria, options)
 		Util.Create("UIPadding", {
 			PaddingTop = UDim.new(0, 10),
 			PaddingBottom = UDim.new(0, 12),
-			PaddingLeft = UDim.new(0, 14),
+			PaddingLeft = UDim.new(0, PAD_LEFT),
 			PaddingRight = UDim.new(0, 12),
 		}),
+	})
+	Theme.Bind(self.Frame, "BackgroundColor3", "Surface")
+	Theme.Stroke(self.Frame)
+
+	self.Body = Util.Create("Frame", {
+		Name = "Body",
+		Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 10,
+		Parent = self.Frame,
+	}, {
 		Util.Create("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, 4),
 		}),
 	})
-	Theme.Bind(self.Frame, "BackgroundColor3", "Surface")
-	local stroke = Util.Create("UIStroke", {
-		Thickness = 1,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Parent = self.Frame,
-	})
-	Theme.Bind(stroke, "Color", "Outline")
+
+	if iconValue ~= nil then
+		self.Icon = Icons.Create(self.Frame, iconValue, {
+			Size = UDim2.fromOffset(ICON_SIZE, ICON_SIZE),
+			ZIndex = 10,
+		})
+	end
+	if self.Icon then
+		Theme.Bind(self.Icon, "ImageColor3", colorKey)
+		self.Body.Position = UDim2.fromOffset(ICON_SIZE + ICON_GAP, 0)
+		self.Body.Size = UDim2.new(1, -(ICON_SIZE + ICON_GAP), 0, 0)
+	end
 
 	self.TitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Title",
@@ -283,7 +327,7 @@ function Notify.new(valeria, options)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Size = UDim2.new(1, 0, 0, 18),
 		LayoutOrder = 1,
-		Parent = self.Frame,
+		Parent = self.Body,
 	}))
 	Theme.Bind(self.TitleLabel, "TextColor3", "Text")
 
@@ -297,7 +341,7 @@ function Notify.new(valeria, options)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = 2,
-		Parent = self.Frame,
+		Parent = self.Body,
 	}))
 	Theme.Bind(self.TextLabel, "TextColor3", "TextDim")
 
@@ -306,10 +350,14 @@ function Notify.new(valeria, options)
 		Size = UDim2.new(1, 0, 0, 2),
 		BorderSizePixel = 0,
 		LayoutOrder = 3,
-		Parent = self.Frame,
+		Parent = self.Body,
 	})
 	Theme.Bind(self.Bar, "BackgroundColor3", "Neutral")
-	Theme.Gradient(self.Bar)
+	if kind then
+		Theme.Gradient(self.Bar, colorKey, colorKey)
+	else
+		Theme.Gradient(self.Bar)
+	end
 	Tween.Play(self.Bar, {Size = UDim2.new(0, 0, 0, 2)}, TweenInfo.new(duration, Enum.EasingStyle.Linear))
 
 	self.Frame.Activated:Connect(function()
@@ -342,6 +390,7 @@ return Notify
 end
 __modules["Components/Tab"] = function(require)
 local Groupbox = require("Components/Groupbox")
+local Icons = require("Core/Icons")
 local Maid = require("Core/Maid")
 local Theme = require("Core/Theme")
 local Tween = require("Core/Tween")
@@ -355,8 +404,11 @@ local PAGE_PADDING = 8
 local COLUMN_GAP = 8
 local SELECTED_TINT = 0.84
 local HOVER_TINT = 0.93
+local PAD = 12
+local ICON_SIZE = 16
+local ICON_GAP = 8
 
-function Tab.new(window, name)
+function Tab.new(window, name, icon)
 	local self = setmetatable({}, Tab)
 	self.Window = window
 	self.Name = name
@@ -364,6 +416,9 @@ function Tab.new(window, name)
 	self.Selected = false
 	self.Destroyed = false
 	self.Groupboxes = {}
+
+	self.PadLeft = PAD
+	self.Padding = Util.Create("UIPadding", {PaddingLeft = UDim.new(0, PAD), PaddingRight = UDim.new(0, PAD)})
 
 	self.Button = Util.Create("TextButton", Util.Text({
 		Name = name,
@@ -376,7 +431,7 @@ function Tab.new(window, name)
 		Parent = window.TabList,
 	}), {
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 6)}),
-		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}),
+		self.Padding,
 	})
 	Theme.Bind(self.Button, "BackgroundColor3", "Accent")
 	Theme.Bind(self.Button, "TextColor3", "TextDim")
@@ -437,9 +492,47 @@ function Tab.new(window, name)
 		self.Button.BackgroundTransparency = self.Selected and SELECTED_TINT or 1
 	end))
 
+	self:SetIcon(icon)
 	self:_ApplyMode(window.Compact)
 
 	return self
+end
+
+function Tab:SetIcon(icon)
+	if self.Destroyed then
+		return
+	end
+	if icon ~= nil then
+		Icons.Check(icon, "tab icon")
+	end
+	if self.Icon then
+		self.Icon:Destroy()
+		self.Icon = nil
+	end
+	if icon ~= nil then
+		self.Icon = Icons.Create(self.Button, icon, {
+			Size = UDim2.fromOffset(ICON_SIZE, ICON_SIZE),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, -(ICON_SIZE + ICON_GAP), 0.5, 0),
+		})
+	end
+	if self.Icon then
+		Theme.Bind(self.Icon, "ImageColor3", self.Selected and "Accent" or "TextDim")
+	end
+	self.PadLeft = self.Icon and PAD + ICON_SIZE + ICON_GAP or PAD
+	self.Padding.PaddingLeft = UDim.new(0, self.PadLeft)
+	self:_ApplyIndicator(self.Window.Compact)
+end
+
+function Tab:_ApplyIndicator(compact)
+	local left = self.PadLeft
+	if compact then
+		self.Indicator.Size = UDim2.new(1, left - PAD, 0, 2)
+		self.Indicator.Position = UDim2.new(0, PAD - left, 1, -3)
+	else
+		self.Indicator.Size = UDim2.new(0, 3, 0.6, 0)
+		self.Indicator.Position = UDim2.new(0, 3 - left, 0.2, 0)
+	end
 end
 
 function Tab:_CreateColumn(name, order)
@@ -468,8 +561,6 @@ function Tab:_ApplyMode(compact)
 		self.Button.AutomaticSize = Enum.AutomaticSize.X
 		self.Button.TextXAlignment = Enum.TextXAlignment.Center
 		self.Button.TextTruncate = Enum.TextTruncate.None
-		self.Indicator.Size = UDim2.new(0.6, 0, 0, 2)
-		self.Indicator.Position = UDim2.new(0.2, 0, 1, -3)
 	else
 		self.PageLayout.FillDirection = Enum.FillDirection.Horizontal
 		self.Left.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
@@ -478,9 +569,8 @@ function Tab:_ApplyMode(compact)
 		self.Button.AutomaticSize = Enum.AutomaticSize.None
 		self.Button.TextXAlignment = Enum.TextXAlignment.Left
 		self.Button.TextTruncate = Enum.TextTruncate.AtEnd
-		self.Indicator.Size = UDim2.new(0, 3, 0.6, 0)
-		self.Indicator.Position = UDim2.new(0, -9, 0.2, 0)
 	end
+	self:_ApplyIndicator(compact)
 end
 
 function Tab:_SetSelected(state)
@@ -493,6 +583,9 @@ function Tab:_SetSelected(state)
 	self.Indicator.Visible = state
 	self.Button.BackgroundTransparency = state and SELECTED_TINT or 1
 	Theme.Bind(self.Button, "TextColor3", state and "Text" or "TextDim", true)
+	if self.Icon then
+		Theme.Bind(self.Icon, "ImageColor3", state and "Accent" or "TextDim", true)
+	end
 end
 
 function Tab:Select()
@@ -536,9 +629,11 @@ end
 return Tab
 end
 __modules["Components/Window"] = function(require)
+local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Drag = require("Core/Drag")
+local Icons = require("Core/Icons")
 local Maid = require("Core/Maid")
 local Tab = require("Components/Tab")
 local Theme = require("Core/Theme")
@@ -550,7 +645,9 @@ Window.__index = Window
 
 local TOPBAR_HEIGHT = 38
 local CORNER = 8
-local SIDEBAR_WIDTH = 130
+local SIDEBAR_WIDTH = 140
+local CARD_HEIGHT = 44
+local CARD_MARGIN = 6
 local STRIP_HEIGHT = 36
 local COMPACT_WIDTH = 480
 local WINDOW_GRAB = 80
@@ -584,6 +681,13 @@ function Window.new(valeria, config)
 	local toggleKey = config.ToggleKey == nil and Enum.KeyCode.RightShift
 		or Util.Validate(config.ToggleKey, "EnumItem", "ToggleKey")
 	local size = config.Size == nil and UDim2.fromOffset(560, 380) or Util.Validate(config.Size, "UDim2", "Size")
+	if config.Icon ~= nil then
+		Icons.Check(config.Icon, "Icon")
+	end
+	local userCard = true
+	if config.UserCard ~= nil then
+		userCard = Util.Validate(config.UserCard, "boolean", "UserCard")
+	end
 
 	local self = setmetatable({}, Window)
 	self.Valeria = valeria
@@ -596,6 +700,8 @@ function Window.new(valeria, config)
 	self.Destroyed = false
 	self.Tabs = {}
 	self.ActiveTab = nil
+	self.TitleText = title
+	self.IconValue = config.Icon
 
 	local viewportWidth, viewportHeight = Util.GetViewport(valeria.Gui)
 	self.Width, self.Height = Window.FitSize(self.DesiredWidth, self.DesiredHeight, viewportWidth, viewportHeight)
@@ -706,7 +812,7 @@ function Window.new(valeria, config)
 		Parent = titleHolder,
 	}))
 	Theme.Bind(self.TitleLabel, "TextColor3", "Text")
-	self:_UpdateBadge(title)
+	self:_RenderBadge()
 
 	self.SubtitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Subtitle",
@@ -800,6 +906,10 @@ function Window.new(valeria, config)
 			PaddingRight = UDim.new(0, 6),
 		}),
 	})
+	if userCard then
+		self:_CreateUserCard()
+	end
+
 	self.TabLayout = Util.Create("UIListLayout", {
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 4),
@@ -910,6 +1020,11 @@ function Window:_CreateToggleButton()
 end
 
 function Window:_ApplyMode()
+	local cardRoom = (self.UserCard and not self.Compact) and (CARD_HEIGHT + CARD_MARGIN * 2) or 0
+	if self.UserCard then
+		self.UserCard.Visible = not self.Compact
+	end
+	self.TabList.Size = UDim2.new(1, 0, 1, -cardRoom)
 	self.SidebarCorner.CornerRadius = UDim.new(0, self.Compact and 0 or CORNER)
 	self.SidebarFillTop.Visible = not self.Compact
 	self.SidebarFillRight.Visible = not self.Compact
@@ -1010,12 +1125,15 @@ function Window:SetMinimized(state)
 	end)
 end
 
-function Window:AddTab(name)
+function Window:AddTab(name, icon)
 	if self.Destroyed then
 		error("Valeria: AddTab called on a destroyed window", 2)
 	end
 	Util.Validate(name, "string", "AddTab name")
-	local tab = Tab.new(self, name)
+	if icon ~= nil then
+		Icons.Check(icon, "AddTab icon")
+	end
+	local tab = Tab.new(self, name, icon)
 	table.insert(self.Tabs, tab)
 	if not self.ActiveTab then
 		self:_SelectTab(tab)
@@ -1050,15 +1168,139 @@ function Window:_RemoveTab(tab)
 	end
 end
 
-function Window:_UpdateBadge(title)
-	local initial = title:match("%w")
+function Window:_RenderBadge()
+	if self.BadgeIcon then
+		self.BadgeIcon:Destroy()
+		self.BadgeIcon = nil
+	end
+	if self.IconValue ~= nil then
+		self.BadgeIcon = Icons.Create(self.Badge, self.IconValue, {
+			Size = UDim2.fromOffset(14, 14),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+		})
+	end
+	if self.BadgeIcon then
+		Theme.Bind(self.BadgeIcon, "ImageColor3", "OnAccent")
+		self.Badge.Visible = true
+		self.BadgeLabel.Text = ""
+		return
+	end
+	local initial = self.TitleText:match("%w")
 	self.Badge.Visible = initial ~= nil
 	self.BadgeLabel.Text = initial and initial:upper() or ""
 end
 
+function Window:_CreateUserCard()
+	local displayName, userName, userId = "Player", "", 0
+	pcall(function()
+		local player = Players.LocalPlayer
+		local name = type(player.Name) == "string" and player.Name or "Player"
+		local display = type(player.DisplayName) == "string" and player.DisplayName or ""
+		displayName = display ~= "" and display or name
+		userName = name
+		userId = type(player.UserId) == "number" and player.UserId or 0
+	end)
+
+	self.UserCard = Util.Create("Frame", {
+		Name = "UserCard",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, CARD_MARGIN, 1, -CARD_MARGIN),
+		Size = UDim2.new(1, -CARD_MARGIN * 2, 0, CARD_HEIGHT),
+		BorderSizePixel = 0,
+		Parent = self.Sidebar,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(0, 8)}),
+	})
+	Theme.Bind(self.UserCard, "BackgroundColor3", "Element")
+	Theme.Stroke(self.UserCard, 0.55)
+
+	local avatar = Util.Create("Frame", {
+		Name = "Avatar",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 8, 0.5, 0),
+		Size = UDim2.fromOffset(28, 28),
+		BorderSizePixel = 0,
+		Parent = self.UserCard,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+	})
+	Theme.Bind(avatar, "BackgroundColor3", "Neutral")
+	Theme.Gradient(avatar).Rotation = 45
+
+	local initial = Util.Create("TextLabel", Util.Text({
+		Name = "Initial",
+		Text = displayName:match("%w") and displayName:match("%w"):upper() or "?",
+		Font = Enum.Font.GothamBlack,
+		TextSize = 13,
+		Size = UDim2.fromScale(1, 1),
+		Parent = avatar,
+	}))
+	Theme.Bind(initial, "TextColor3", "OnAccent")
+
+	local photo = Util.Create("ImageLabel", {
+		Name = "Photo",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = avatar,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+	})
+
+	local nameLabel = Util.Create("TextLabel", Util.Text({
+		Name = "DisplayName",
+		Text = displayName,
+		Font = Enum.Font.GothamBold,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.fromOffset(44, 7),
+		Size = UDim2.new(1, -52, 0, 16),
+		Parent = self.UserCard,
+	}))
+	Theme.Bind(nameLabel, "TextColor3", "Text")
+
+	local handleLabel = Util.Create("TextLabel", Util.Text({
+		Name = "UserName",
+		Text = userName ~= "" and "@" .. userName or "",
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.fromOffset(44, 23),
+		Size = UDim2.new(1, -52, 0, 14),
+		Parent = self.UserCard,
+	}))
+	Theme.Bind(handleLabel, "TextColor3", "TextDim")
+
+	task.spawn(function()
+		local ok, content = pcall(function()
+			return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+		end)
+		if ok and type(content) == "string" and content ~= "" and not self.Destroyed then
+			photo.Image = content
+			photo.Visible = true
+			initial.Visible = false
+		end
+	end)
+end
+
+function Window:SetIcon(icon)
+	if self.Destroyed then
+		return
+	end
+	if icon ~= nil then
+		Icons.Check(icon, "SetIcon icon")
+	end
+	self.IconValue = icon
+	self:_RenderBadge()
+end
+
 function Window:SetTitle(text)
 	self.TitleLabel.Text = Util.Validate(text, "string", "SetTitle text")
-	self:_UpdateBadge(text)
+	self.TitleText = text
+	self:_RenderBadge()
 end
 
 function Window:SetSubtitle(text)
@@ -1310,6 +1552,7 @@ function Controls.Slider(parent, order, config)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(frame, "BackgroundColor3", "Element")
+	Theme.Stroke(frame, Theme.RowStroke)
 	self.Frame = frame
 
 	local label = Util.Create("TextLabel", Util.Text({
@@ -1319,7 +1562,7 @@ function Controls.Slider(parent, order, config)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Position = UDim2.fromOffset(10, 4),
-		Size = UDim2.new(1, -90, 0, 20),
+		Size = UDim2.new(1, -110, 0, 20),
 		Parent = frame,
 	}))
 	Theme.Bind(label, "TextColor3", "Text")
@@ -1328,15 +1571,20 @@ function Controls.Slider(parent, order, config)
 	local valueLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Value",
 		Text = "",
-		TextSize = 13,
+		TextSize = 12,
+		BackgroundTransparency = 0,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 4),
 		Size = UDim2.new(0, 0, 0, 20),
 		AutomaticSize = Enum.AutomaticSize.X,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = frame,
-	}))
-	Theme.Bind(valueLabel, "TextColor3", "TextDim")
+	}), {
+		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
+		Util.Create("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}),
+	})
+	Theme.Bind(valueLabel, "BackgroundColor3", "Surface")
+	Theme.Bind(valueLabel, "TextColor3", "Text")
 	self.ValueLabel = valueLabel
 
 	local track = Util.Create("Frame", {
@@ -1655,6 +1903,221 @@ end
 
 return Executor
 end
+__modules["Core/Icons"] = function(require)
+local Util = require("Core/Util")
+
+local Icons = {}
+
+local DEFAULT_SOURCE = "https://raw.githubusercontent.com/SiriusSoftwareLtd/Rayfield/a0d9da4be077af91f95ed2e6a5a74caf4b665ebf/icons.lua"
+local SHEETS = {"48px", "256px"}
+local ALIASES = {
+	house = "home",
+	["chart-bar"] = "bar-chart",
+	["chart-line"] = "line-chart",
+	["chart-pie"] = "pie-chart",
+	["chart-column"] = "bar-chart-2",
+}
+local DEFAULT_SIZE = 16
+
+local source = DEFAULT_SOURCE
+local sheet = nil
+local failed = false
+local custom = {}
+local warned = {}
+
+local function warnOnce(key, message)
+	if not warned[key] then
+		warned[key] = true
+		warn(message)
+	end
+end
+
+local function validEntry(entry)
+	return type(entry) == "table"
+		and type(entry[1]) == "number"
+		and type(entry[2]) == "table" and type(entry[2][1]) == "number" and type(entry[2][2]) == "number"
+		and type(entry[3]) == "table" and type(entry[3][1]) == "number" and type(entry[3][2]) == "number"
+end
+
+local function loadSheet()
+	if sheet or failed then
+		return sheet
+	end
+	local ok, result = pcall(function()
+		local body = game:HttpGet(source)
+		local chunk, message = loadstring(body)
+		assert(chunk, message)
+		local data = chunk()
+		assert(type(data) == "table", "the icon set did not return a table")
+		for _, key in ipairs(SHEETS) do
+			if type(data[key]) == "table" then
+				return data[key]
+			end
+		end
+		error("the icon set has no 48px or 256px sheet")
+	end)
+	if ok then
+		sheet = result
+	else
+		failed = true
+		warnOnce("load", "Valeria: could not load the Lucide icon set (" .. tostring(result) .. "). Tabs and notifications are shown without icons.")
+	end
+	return sheet
+end
+
+local function direct(value)
+	if type(value) == "number" then
+		if value <= 0 or value ~= math.floor(value) then
+			return nil
+		end
+		return {Image = ("rbxassetid://%d"):format(value), RectSize = Vector2.new(0, 0), RectOffset = Vector2.new(0, 0)}
+	end
+	if value:match("^rbxassetid://%d+$") or value:match("^rbxasset://%S+$") or value:match("^rbxthumb://%S+$") then
+		return {Image = value, RectSize = Vector2.new(0, 0), RectOffset = Vector2.new(0, 0)}
+	end
+	return nil
+end
+
+local function describe(name, entry)
+	return {
+		Name = name,
+		Image = ("rbxassetid://%d"):format(math.floor(entry[1])),
+		RectSize = Vector2.new(entry[2][1], entry[2][2]),
+		RectOffset = Vector2.new(entry[3][1], entry[3][2]),
+	}
+end
+
+local function normalize(name)
+	name = name:lower():gsub("^%s+", ""):gsub("%s+$", "")
+	name = name:gsub("^lucide:", "")
+	return name
+end
+
+function Icons.Check(value, label)
+	local kind = type(value)
+	if kind ~= "string" and kind ~= "number" then
+		error(("Valeria: %s must be a Lucide icon name or an image asset, got %s"):format(label, kind), 3)
+	end
+	if kind == "string" and value:match("^%s*$") then
+		error(("Valeria: %s must not be empty"):format(label), 3)
+	end
+	return value
+end
+
+function Icons.Resolve(value)
+	local kind = type(value)
+	if kind ~= "string" and kind ~= "number" then
+		return nil, "not a string or number"
+	end
+	local asset = direct(value)
+	if asset then
+		return asset
+	end
+	if kind == "number" then
+		return nil, "not a valid asset id"
+	end
+	local name = normalize(value)
+	if custom[name] then
+		return custom[name]
+	end
+	local loaded = loadSheet()
+	if not loaded then
+		return nil, "the Lucide icon set is unavailable"
+	end
+	local entry = loaded[name]
+	if not validEntry(entry) and ALIASES[name] then
+		name = ALIASES[name]
+		entry = loaded[name]
+	end
+	if not validEntry(entry) then
+		return nil, "unknown Lucide icon"
+	end
+	return describe(name, entry)
+end
+
+function Icons.Has(value)
+	return (Icons.Resolve(value)) ~= nil
+end
+
+function Icons.Create(parent, value, properties)
+	local descriptor, reason = Icons.Resolve(value)
+	if not descriptor then
+		warnOnce("skip:" .. tostring(value), ("Valeria: icon %q skipped (%s)"):format(tostring(value), reason))
+		return nil
+	end
+	local props = {
+		Name = "Icon_" .. (descriptor.Name or "asset"),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(DEFAULT_SIZE, DEFAULT_SIZE),
+		Image = descriptor.Image,
+		ImageRectSize = descriptor.RectSize,
+		ImageRectOffset = descriptor.RectOffset,
+		Parent = parent,
+	}
+	for key, item in pairs(properties or {}) do
+		props[key] = item
+	end
+	return Util.Create("ImageLabel", props)
+end
+
+function Icons.Register(name, value)
+	Util.Validate(name, "string", "Icons.Register name")
+	local key = name:lower()
+	if key == "" then
+		error("Valeria: Icons.Register name must not be empty", 2)
+	end
+	if type(value) == "table" then
+		local image = value.Image
+		local asset = (type(image) == "string" or type(image) == "number") and direct(image) or nil
+		if not asset then
+			error("Valeria: Icons.Register Image must be an rbxassetid:// string or an asset id", 2)
+		end
+		asset.RectSize = value.RectSize == nil and asset.RectSize or Util.Validate(value.RectSize, "Vector2", "Icons.Register RectSize")
+		asset.RectOffset = value.RectOffset == nil and asset.RectOffset or Util.Validate(value.RectOffset, "Vector2", "Icons.Register RectOffset")
+		asset.Name = key
+		custom[key] = asset
+		return
+	end
+	Icons.Check(value, "Icons.Register value")
+	local asset = direct(value)
+	if not asset then
+		error("Valeria: Icons.Register value must be an rbxassetid:// string, an asset id or a table", 2)
+	end
+	asset.Name = key
+	custom[key] = asset
+end
+
+function Icons.SetSource(url)
+	Util.Validate(url, "string", "Icons.SetSource url")
+	if url == "" then
+		error("Valeria: Icons.SetSource url must not be empty", 2)
+	end
+	source = url
+	sheet = nil
+	failed = false
+	warned.load = nil
+end
+
+function Icons.List()
+	local names = {}
+	local loaded = loadSheet()
+	if loaded then
+		for name, entry in pairs(loaded) do
+			if validEntry(entry) then
+				table.insert(names, name)
+			end
+		end
+	end
+	for name in pairs(custom) do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	return names
+end
+
+return Icons
+end
 __modules["Core/Maid"] = function(require)
 local Maid = {}
 Maid.__index = Maid
@@ -1759,6 +2222,7 @@ Theme.Presets = {
 		TextDim = Color3.fromRGB(150, 150, 168),
 		Success = Color3.fromRGB(90, 200, 130),
 		Danger = Color3.fromRGB(235, 90, 90),
+		Warning = Color3.fromRGB(240, 180, 70),
 		OnAccent = Color3.fromRGB(255, 255, 255),
 		Accent2 = Color3.fromRGB(190, 90, 230),
 		Hover = Color3.fromRGB(46, 46, 58),
@@ -1779,6 +2243,7 @@ Theme.Presets = {
 		TextDim = Color3.fromRGB(130, 145, 175),
 		Success = Color3.fromRGB(80, 200, 140),
 		Danger = Color3.fromRGB(235, 90, 100),
+		Warning = Color3.fromRGB(240, 180, 70),
 		OnAccent = Color3.fromRGB(255, 255, 255),
 	},
 	Rose = {
@@ -1795,6 +2260,7 @@ Theme.Presets = {
 		TextDim = Color3.fromRGB(170, 150, 160),
 		Success = Color3.fromRGB(90, 200, 130),
 		Danger = Color3.fromRGB(235, 90, 90),
+		Warning = Color3.fromRGB(240, 180, 70),
 		OnAccent = Color3.fromRGB(255, 255, 255),
 	},
 	Light = {
@@ -1809,8 +2275,9 @@ Theme.Presets = {
 		Neutral = Color3.fromRGB(255, 255, 255),
 		Text = Color3.fromRGB(28, 28, 38),
 		TextDim = Color3.fromRGB(96, 96, 116),
-		Success = Color3.fromRGB(40, 160, 90),
+		Success = Color3.fromRGB(24, 130, 70),
 		Danger = Color3.fromRGB(210, 60, 60),
+		Warning = Color3.fromRGB(160, 100, 0),
 		OnAccent = Color3.fromRGB(255, 255, 255),
 	},
 }
@@ -1887,6 +2354,19 @@ function Theme.Gradient(instance, from, to)
 	table.insert(bindings, properties.Gradient)
 	apply(properties.Gradient, false)
 	return gradient
+end
+
+Theme.RowStroke = 0.55
+
+function Theme.Stroke(instance, transparency)
+	local stroke = Util.Create("UIStroke", {
+		Thickness = 1,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Transparency = transparency or 0,
+		Parent = instance,
+	})
+	Theme.Bind(stroke, "Color", "Outline")
+	return stroke
 end
 
 local pressed = nil
@@ -2204,6 +2684,7 @@ function Button.new(groupbox, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Frame, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Frame, Theme.RowStroke)
 	Theme.Bind(self.Frame, "TextColor3", "Text")
 
 	self.Frame.MouseButton1Down:Connect(function()
@@ -2295,6 +2776,7 @@ function ColorPicker.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Frame, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Frame, Theme.RowStroke)
 
 	self.Label = Util.Create("TextLabel", Util.Text({
 		Name = "Text",
@@ -2498,6 +2980,7 @@ function Dropdown.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Button, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Button, Theme.RowStroke)
 	Theme.Interactive(self.Button, "Element")
 
 	self.Label = Util.Create("TextLabel", Util.Text({
@@ -2833,6 +3316,7 @@ function Input.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Frame, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Frame, Theme.RowStroke)
 
 	self.TitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Text",
@@ -2981,6 +3465,7 @@ function Keybind.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Frame, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Frame, Theme.RowStroke)
 
 	self.Label = Util.Create("TextLabel", Util.Text({
 		Name = "Text",
@@ -3337,6 +3822,7 @@ function Toggle.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Row, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Row, Theme.RowStroke)
 
 	self.Label = Util.Create("TextLabel", Util.Text({
 		Name = "Text",
@@ -3439,6 +3925,7 @@ end
 __modules["Main"] = function(require)
 local Config = require("Core/Config")
 local Executor = require("Core/Executor")
+local Icons = require("Core/Icons")
 local Maid = require("Core/Maid")
 local Notify = require("Components/Notify")
 local Theme = require("Core/Theme")
@@ -3452,7 +3939,7 @@ if type(env.Valeria) == "table" and type(env.Valeria.Unload) == "function" then
 end
 
 local Valeria = {
-	Version = "0.9.2",
+	Version = "0.10.0",
 	Options = {},
 	Toggles = {},
 	Windows = {},
@@ -3460,6 +3947,7 @@ local Valeria = {
 	NotifyOrder = 0,
 	ConfigFolder = "Valeria",
 	Theme = Theme,
+	Icons = Icons,
 	Executor = Executor,
 	Util = Util,
 	Maid = Maid.new(),

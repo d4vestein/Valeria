@@ -17,7 +17,7 @@ Running the script a second time automatically unloads the previous instance, so
 ```lua
 local Window = Valeria:CreateWindow({
 	Title = "Valeria",
-	Subtitle = "v0.9.2",
+	Subtitle = "v0.10.0",
 	ToggleKey = Enum.KeyCode.RightShift,
 	Size = UDim2.fromOffset(560, 380),
 	ToggleButton = nil,
@@ -30,6 +30,8 @@ local Window = Valeria:CreateWindow({
 | `Subtitle` | string | `""` | Smaller caption shown next to the title. |
 | `ToggleKey` | EnumItem | `Enum.KeyCode.RightShift` | Key that shows or hides the window. |
 | `Size` | UDim2 | `UDim2.fromOffset(560, 380)` | Desired size. Only the offset values are used. The window shrinks automatically on small screens (at most 92% of the screen width and 85% of the screen height). |
+| `Icon` | string or number | none | Lucide icon name or image asset shown in the title badge instead of the title initial. |
+| `UserCard` | boolean | `true` | Shows the local player card (avatar, display name and handle) at the bottom of the sidebar. Hidden in the narrow layout. |
 | `ToggleButton` | boolean or nil | `nil` | Floating button that shows or hides the window. When `nil`, it appears only on touch-only devices. It starts in the top-right corner. |
 
 An invalid value raises an error that starts with `Valeria:` and names the offending field.
@@ -58,7 +60,8 @@ An invalid value raises an error that starts with `Valeria:` and names the offen
 | `Window:SetToggleKey(EnumItem)` | Changes the toggle key. |
 | `Window:Destroy()` | Removes the window and disconnects all of its connections. Safe to call more than once. |
 
-| `Window:AddTab(name)` | Creates a tab and returns it. The first tab is selected automatically. |
+| `Window:AddTab(name, icon)` | Creates a tab and returns it. `icon` is optional (see Icons). The first tab is selected automatically. |
+| `Window:SetIcon(icon)` | Changes or removes (`nil`) the title badge icon. |
 
 `Window.Tabs` lists all tabs and `Window.ActiveTab` is the selected one.
 
@@ -78,6 +81,7 @@ local Group = Tab:AddGroupbox("Player", "Left")
 | --- | --- |
 | `Tab:Select()` | Selects the tab. |
 | `Tab:SetName(string)` | Renames the tab. |
+| `Tab:SetIcon(icon)` | Changes or removes (`nil`) the tab icon. |
 | `Tab:AddGroupbox(title, side)` | Adds a groupbox to `"Left"` (default) or `"Right"`. Any other side raises an error. |
 | `Tab:Destroy()` | Removes the tab and its page. If it was selected, the first remaining tab is selected. |
 | `Groupbox:SetTitle(string)` | Changes the title. |
@@ -94,7 +98,7 @@ local Group = Tab:AddGroupbox("Player", "Left")
 | `Valeria.Theme.List()` | Returns the sorted names of all themes, including registered ones. |
 | `Valeria.Theme.Register(name, colors)` | Adds a custom theme. Missing colors are taken from `Default`. |
 
-Theme gradients are built from the accent pair, except the window background, which fades from `Surface` to `Background`. A theme defines these colors: `Background`, `Surface`, `Element`, `Outline`, `Accent`, `Accent2`, `Text`, `TextDim`, `Success`, `Danger`, `OnAccent`, `Hover`, `Pressed` and `Neutral`. Active parts (toggle tracks, slider fills, the selected tab marker, the notification timer and the floating button) use a gradient from `Accent` to `Accent2`. `OnAccent` is the color of text and knobs drawn on top of the accent. `Hover` and `Pressed` are the row colors under the mouse and while pressed. `Neutral` is the white base that the gradient tints; custom themes normally keep it white. Every built-in theme is tested for readable contrast: at least 4.5:1 for normal text and at least 3:1 for dimmed text and text on the accent color.
+Theme gradients are built from the accent pair, except the window background, which fades from `Surface` to `Background`. A theme defines these colors: `Background`, `Surface`, `Element`, `Outline`, `Accent`, `Accent2`, `Text`, `TextDim`, `Success`, `Warning`, `Danger`, `OnAccent`, `Hover`, `Pressed` and `Neutral`. Active parts (toggle tracks, slider fills, the selected tab marker, the notification timer and the floating button) use a gradient from `Accent` to `Accent2`. `OnAccent` is the color of text and knobs drawn on top of the accent. `Hover` and `Pressed` are the row colors under the mouse and while pressed. `Neutral` is the white base that the gradient tints; custom themes normally keep it white. Every built-in theme is tested for readable contrast: at least 4.5:1 for normal text and at least 3:1 for dimmed text and text on the accent color.
 | `Valeria.Executor.Has` | Table of detected executor capabilities (`GetHui`, `ProtectGui`, `Files`, `Folders`, `ListFiles`). |
 | `Valeria.Version` | Library version string. |
 
@@ -203,6 +207,8 @@ notification:Dismiss()
 | `Title` | string | `"Valeria"` | Bold heading. Truncated with an ellipsis when too long. |
 | `Text` | string | required | Message body. Wraps onto several lines. |
 | `Duration` | number | `5` | Seconds before the notification closes by itself. Must be positive. |
+| `Type` | string | none | `"Info"`, `"Success"`, `"Warning"` or `"Error"`. Adds a matching icon (`info`, `circle-check`, `triangle-alert`, `circle-x`) and colors the icon and the timer bar. |
+| `Icon` | string or number | none | Any icon (see Icons). Replaces the icon chosen by `Type`. |
 
 Behavior notes:
 - Notifications stack in the bottom-right corner, newest at the bottom, and are drawn above every window.
@@ -211,6 +217,36 @@ Behavior notes:
 - At most five notifications are visible. Adding a sixth closes the oldest one.
 - On screens narrower than 304 pixels, the notifications shrink to fit.
 - `Valeria:Unload()` closes every notification. Calling `Notify` after `Unload` raises an error.
+
+## Icons (Implemented)
+
+Tabs, the window badge and notifications accept an icon.
+
+```lua
+Window:AddTab("Combat", "swords")
+Window:AddTab("Visuals", "eye")
+Window:AddTab("Settings", "rbxassetid://1234567")
+Valeria:CreateWindow({ Title = "My Hub", Icon = "zap" })
+```
+
+An icon is one of:
+- A [Lucide](https://lucide.dev/icons) icon name, such as `"swords"`. Names are case-insensitive and may start with `lucide:`.
+- An image asset: `"rbxassetid://123"`, a plain number such as `123`, or `rbxasset://` and `rbxthumb://` content.
+- A name registered with `Valeria.Icons.Register`.
+
+How Lucide icons are loaded:
+- Valeria downloads the Lucide sprite-sheet index published by the Rayfield project (Apache-2.0), pinned to one commit, the first time a Lucide name is used. Nothing is downloaded when no Lucide icon is used.
+- The index contains 1573 icons from a Lucide release of late 2024. A few icons renamed later are mapped to their older names: `house`, `chart-bar`, `chart-line`, `chart-pie` and `chart-column`. Icons added to Lucide after that release are not available.
+- If the download fails, a single warning is shown and every tab and notification is shown without an icon. Asset icons and registered icons keep working.
+- An unknown name shows one warning and the element is shown without that icon. An argument that is not a string or number raises an error.
+- Icons take the theme colors: dim for unselected tabs, accent for the selected tab, white on the badge.
+
+| Function | Description |
+| --- | --- |
+| `Valeria.Icons.Register(name, icon)` | Adds a named icon. `icon` is an asset (string or number) or a table `{Image = ..., RectSize = Vector2, RectOffset = Vector2}` for a sprite sheet. Registered names win over Lucide names. |
+| `Valeria.Icons.SetSource(url)` | Loads the Lucide index from another address. The file must return a table with a `48px` or `256px` sheet in the same format. |
+| `Valeria.Icons.Has(icon)` | Returns whether the icon can be shown. |
+| `Valeria.Icons.List()` | Returns the sorted names of all available icons. |
 
 ## Config (Implemented)
 
@@ -270,7 +306,7 @@ Behavior notes:
 
 ```
 python3 build.py            # builds dist/Valeria.lua
-python3 tests/run.py        # builds, then runs tests/test.lua and tests/stage6.lua to tests/stage9.lua against a Roblox mock
+python3 tests/run.py        # builds, then runs tests/test.lua and tests/stage6.lua to tests/stage10.lua against a Roblox mock
 python3 tests/preview.py    # renders layout previews to tests/preview/*.png and lints the GUI tree
 ```
 

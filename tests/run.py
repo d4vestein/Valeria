@@ -9,7 +9,7 @@ bundle = (ROOT / "dist" / "Valeria.lua").read_text(encoding="utf-8")
 assert "]==]" not in bundle
 mock = (Path(__file__).parent / "mock.lua").read_text(encoding="utf-8")
 code = 0
-for name in ("test.lua", "stage6.lua", "stage7.lua", "stage8.lua", "stage9.lua"):
+for name in ("test.lua", "stage6.lua", "stage7.lua", "stage8.lua", "stage9.lua", "stage10.lua"):
     test = (Path(__file__).parent / name).read_text(encoding="utf-8")
     out = Path("/tmp") / ("valeria_" + name)
     out.write_text(f"{mock}\nBUNDLE = [==[\n{bundle}]==]\n{test}", encoding="utf-8")

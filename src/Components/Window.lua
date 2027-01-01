@@ -1,6 +1,8 @@
+local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Drag = require("Core/Drag")
+local Icons = require("Core/Icons")
 local Maid = require("Core/Maid")
 local Tab = require("Components/Tab")
 local Theme = require("Core/Theme")
@@ -12,7 +14,9 @@ Window.__index = Window
 
 local TOPBAR_HEIGHT = 38
 local CORNER = 8
-local SIDEBAR_WIDTH = 130
+local SIDEBAR_WIDTH = 140
+local CARD_HEIGHT = 44
+local CARD_MARGIN = 6
 local STRIP_HEIGHT = 36
 local COMPACT_WIDTH = 480
 local WINDOW_GRAB = 80
@@ -46,6 +50,13 @@ function Window.new(valeria, config)
 	local toggleKey = config.ToggleKey == nil and Enum.KeyCode.RightShift
 		or Util.Validate(config.ToggleKey, "EnumItem", "ToggleKey")
 	local size = config.Size == nil and UDim2.fromOffset(560, 380) or Util.Validate(config.Size, "UDim2", "Size")
+	if config.Icon ~= nil then
+		Icons.Check(config.Icon, "Icon")
+	end
+	local userCard = true
+	if config.UserCard ~= nil then
+		userCard = Util.Validate(config.UserCard, "boolean", "UserCard")
+	end
 
 	local self = setmetatable({}, Window)
 	self.Valeria = valeria
@@ -58,6 +69,8 @@ function Window.new(valeria, config)
 	self.Destroyed = false
 	self.Tabs = {}
 	self.ActiveTab = nil
+	self.TitleText = title
+	self.IconValue = config.Icon
 
 	local viewportWidth, viewportHeight = Util.GetViewport(valeria.Gui)
 	self.Width, self.Height = Window.FitSize(self.DesiredWidth, self.DesiredHeight, viewportWidth, viewportHeight)
@@ -168,7 +181,7 @@ function Window.new(valeria, config)
 		Parent = titleHolder,
 	}))
 	Theme.Bind(self.TitleLabel, "TextColor3", "Text")
-	self:_UpdateBadge(title)
+	self:_RenderBadge()
 
 	self.SubtitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Subtitle",
@@ -262,6 +275,10 @@ function Window.new(valeria, config)
 			PaddingRight = UDim.new(0, 6),
 		}),
 	})
+	if userCard then
+		self:_CreateUserCard()
+	end
+
 	self.TabLayout = Util.Create("UIListLayout", {
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 4),
@@ -372,6 +389,11 @@ function Window:_CreateToggleButton()
 end
 
 function Window:_ApplyMode()
+	local cardRoom = (self.UserCard and not self.Compact) and (CARD_HEIGHT + CARD_MARGIN * 2) or 0
+	if self.UserCard then
+		self.UserCard.Visible = not self.Compact
+	end
+	self.TabList.Size = UDim2.new(1, 0, 1, -cardRoom)
 	self.SidebarCorner.CornerRadius = UDim.new(0, self.Compact and 0 or CORNER)
 	self.SidebarFillTop.Visible = not self.Compact
 	self.SidebarFillRight.Visible = not self.Compact
@@ -472,12 +494,15 @@ function Window:SetMinimized(state)
 	end)
 end
 
-function Window:AddTab(name)
+function Window:AddTab(name, icon)
 	if self.Destroyed then
 		error("Valeria: AddTab called on a destroyed window", 2)
 	end
 	Util.Validate(name, "string", "AddTab name")
-	local tab = Tab.new(self, name)
+	if icon ~= nil then
+		Icons.Check(icon, "AddTab icon")
+	end
+	local tab = Tab.new(self, name, icon)
 	table.insert(self.Tabs, tab)
 	if not self.ActiveTab then
 		self:_SelectTab(tab)
@@ -512,15 +537,139 @@ function Window:_RemoveTab(tab)
 	end
 end
 
-function Window:_UpdateBadge(title)
-	local initial = title:match("%w")
+function Window:_RenderBadge()
+	if self.BadgeIcon then
+		self.BadgeIcon:Destroy()
+		self.BadgeIcon = nil
+	end
+	if self.IconValue ~= nil then
+		self.BadgeIcon = Icons.Create(self.Badge, self.IconValue, {
+			Size = UDim2.fromOffset(14, 14),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+		})
+	end
+	if self.BadgeIcon then
+		Theme.Bind(self.BadgeIcon, "ImageColor3", "OnAccent")
+		self.Badge.Visible = true
+		self.BadgeLabel.Text = ""
+		return
+	end
+	local initial = self.TitleText:match("%w")
 	self.Badge.Visible = initial ~= nil
 	self.BadgeLabel.Text = initial and initial:upper() or ""
 end
 
+function Window:_CreateUserCard()
+	local displayName, userName, userId = "Player", "", 0
+	pcall(function()
+		local player = Players.LocalPlayer
+		local name = type(player.Name) == "string" and player.Name or "Player"
+		local display = type(player.DisplayName) == "string" and player.DisplayName or ""
+		displayName = display ~= "" and display or name
+		userName = name
+		userId = type(player.UserId) == "number" and player.UserId or 0
+	end)
+
+	self.UserCard = Util.Create("Frame", {
+		Name = "UserCard",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, CARD_MARGIN, 1, -CARD_MARGIN),
+		Size = UDim2.new(1, -CARD_MARGIN * 2, 0, CARD_HEIGHT),
+		BorderSizePixel = 0,
+		Parent = self.Sidebar,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(0, 8)}),
+	})
+	Theme.Bind(self.UserCard, "BackgroundColor3", "Element")
+	Theme.Stroke(self.UserCard, 0.55)
+
+	local avatar = Util.Create("Frame", {
+		Name = "Avatar",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 8, 0.5, 0),
+		Size = UDim2.fromOffset(28, 28),
+		BorderSizePixel = 0,
+		Parent = self.UserCard,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+	})
+	Theme.Bind(avatar, "BackgroundColor3", "Neutral")
+	Theme.Gradient(avatar).Rotation = 45
+
+	local initial = Util.Create("TextLabel", Util.Text({
+		Name = "Initial",
+		Text = displayName:match("%w") and displayName:match("%w"):upper() or "?",
+		Font = Enum.Font.GothamBlack,
+		TextSize = 13,
+		Size = UDim2.fromScale(1, 1),
+		Parent = avatar,
+	}))
+	Theme.Bind(initial, "TextColor3", "OnAccent")
+
+	local photo = Util.Create("ImageLabel", {
+		Name = "Photo",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = avatar,
+	}, {
+		Util.Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+	})
+
+	local nameLabel = Util.Create("TextLabel", Util.Text({
+		Name = "DisplayName",
+		Text = displayName,
+		Font = Enum.Font.GothamBold,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.fromOffset(44, 7),
+		Size = UDim2.new(1, -52, 0, 16),
+		Parent = self.UserCard,
+	}))
+	Theme.Bind(nameLabel, "TextColor3", "Text")
+
+	local handleLabel = Util.Create("TextLabel", Util.Text({
+		Name = "UserName",
+		Text = userName ~= "" and "@" .. userName or "",
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.fromOffset(44, 23),
+		Size = UDim2.new(1, -52, 0, 14),
+		Parent = self.UserCard,
+	}))
+	Theme.Bind(handleLabel, "TextColor3", "TextDim")
+
+	task.spawn(function()
+		local ok, content = pcall(function()
+			return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+		end)
+		if ok and type(content) == "string" and content ~= "" and not self.Destroyed then
+			photo.Image = content
+			photo.Visible = true
+			initial.Visible = false
+		end
+	end)
+end
+
+function Window:SetIcon(icon)
+	if self.Destroyed then
+		return
+	end
+	if icon ~= nil then
+		Icons.Check(icon, "SetIcon icon")
+	end
+	self.IconValue = icon
+	self:_RenderBadge()
+end
+
 function Window:SetTitle(text)
 	self.TitleLabel.Text = Util.Validate(text, "string", "SetTitle text")
-	self:_UpdateBadge(text)
+	self.TitleText = text
+	self:_RenderBadge()
 end
 
 function Window:SetSubtitle(text)

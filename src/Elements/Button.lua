@@ -32,6 +32,7 @@ function Button.new(groupbox, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Frame, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Frame, Theme.RowStroke)
 	Theme.Bind(self.Frame, "TextColor3", "Text")
 
 	self.Frame.MouseButton1Down:Connect(function()

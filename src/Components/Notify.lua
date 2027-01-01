@@ -1,10 +1,20 @@
+local Icons = require("Core/Icons")
 local Theme = require("Core/Theme")
 local Tween = require("Core/Tween")
 local Util = require("Core/Util")
 
 local Notify = {}
 
-local ALLOWED = {Title = true, Text = true, Duration = true}
+local ALLOWED = {Title = true, Text = true, Duration = true, Icon = true, Type = true}
+local TYPES = {
+	Info = {Key = "Accent", Icon = "info"},
+	Success = {Key = "Success", Icon = "circle-check"},
+	Warning = {Key = "Warning", Icon = "triangle-alert"},
+	Error = {Key = "Danger", Icon = "circle-x"},
+}
+local ICON_SIZE = 18
+local ICON_GAP = 10
+local PAD_LEFT = 14
 local WIDTH = 280
 local MARGIN = 12
 local MAX_VISIBLE = 5
@@ -51,6 +61,21 @@ function Notify.new(valeria, options)
 		end
 	end
 
+	local kind = nil
+	if options.Type ~= nil then
+		kind = TYPES[options.Type]
+		if not kind then
+			error(("Valeria: Notify Type must be \"Info\", \"Success\", \"Warning\" or \"Error\", got %s"):format(tostring(options.Type)), 3)
+		end
+	end
+	local iconValue = options.Icon
+	if iconValue ~= nil then
+		Icons.Check(iconValue, "Notify Icon")
+	elseif kind then
+		iconValue = kind.Icon
+	end
+	local colorKey = kind and kind.Key or "Accent"
+
 	local active = valeria.Notifications
 	while #active >= MAX_VISIBLE do
 		active[1]:Dismiss()
@@ -76,21 +101,40 @@ function Notify.new(valeria, options)
 		Util.Create("UIPadding", {
 			PaddingTop = UDim.new(0, 10),
 			PaddingBottom = UDim.new(0, 12),
-			PaddingLeft = UDim.new(0, 14),
+			PaddingLeft = UDim.new(0, PAD_LEFT),
 			PaddingRight = UDim.new(0, 12),
 		}),
+	})
+	Theme.Bind(self.Frame, "BackgroundColor3", "Surface")
+	Theme.Stroke(self.Frame)
+
+	self.Body = Util.Create("Frame", {
+		Name = "Body",
+		Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 10,
+		Parent = self.Frame,
+	}, {
 		Util.Create("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, 4),
 		}),
 	})
-	Theme.Bind(self.Frame, "BackgroundColor3", "Surface")
-	local stroke = Util.Create("UIStroke", {
-		Thickness = 1,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Parent = self.Frame,
-	})
-	Theme.Bind(stroke, "Color", "Outline")
+
+	if iconValue ~= nil then
+		self.Icon = Icons.Create(self.Frame, iconValue, {
+			Size = UDim2.fromOffset(ICON_SIZE, ICON_SIZE),
+			ZIndex = 10,
+		})
+	end
+	if self.Icon then
+		Theme.Bind(self.Icon, "ImageColor3", colorKey)
+		self.Body.Position = UDim2.fromOffset(ICON_SIZE + ICON_GAP, 0)
+		self.Body.Size = UDim2.new(1, -(ICON_SIZE + ICON_GAP), 0, 0)
+	end
 
 	self.TitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Title",
@@ -101,7 +145,7 @@ function Notify.new(valeria, options)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Size = UDim2.new(1, 0, 0, 18),
 		LayoutOrder = 1,
-		Parent = self.Frame,
+		Parent = self.Body,
 	}))
 	Theme.Bind(self.TitleLabel, "TextColor3", "Text")
 
@@ -115,7 +159,7 @@ function Notify.new(valeria, options)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = 2,
-		Parent = self.Frame,
+		Parent = self.Body,
 	}))
 	Theme.Bind(self.TextLabel, "TextColor3", "TextDim")
 
@@ -124,10 +168,14 @@ function Notify.new(valeria, options)
 		Size = UDim2.new(1, 0, 0, 2),
 		BorderSizePixel = 0,
 		LayoutOrder = 3,
-		Parent = self.Frame,
+		Parent = self.Body,
 	})
 	Theme.Bind(self.Bar, "BackgroundColor3", "Neutral")
-	Theme.Gradient(self.Bar)
+	if kind then
+		Theme.Gradient(self.Bar, colorKey, colorKey)
+	else
+		Theme.Gradient(self.Bar)
+	end
 	Tween.Play(self.Bar, {Size = UDim2.new(0, 0, 0, 2)}, TweenInfo.new(duration, Enum.EasingStyle.Linear))
 
 	self.Frame.Activated:Connect(function()

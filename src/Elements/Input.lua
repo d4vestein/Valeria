@@ -37,6 +37,7 @@ function Input.new(groupbox, index, options)
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, 5)}),
 	})
 	Theme.Bind(self.Frame, "BackgroundColor3", "Element")
+	Theme.Stroke(self.Frame, Theme.RowStroke)
 
 	self.TitleLabel = Util.Create("TextLabel", Util.Text({
 		Name = "Text",

@@ -1,4 +1,6 @@
+import io
 import math
+import re
 import json
 import subprocess
 import sys
@@ -8,6 +10,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parent.parent
 OUT_DIR = Path(__file__).parent / "preview"
+LUCIDE_DIR = Path(__file__).parent / "lucide"
+LUCIDE_ALIASES = {"home": "house", "check-circle": "circle-check", "x-circle": "circle-x", "alert-triangle": "triangle-alert"}
+_icons = {}
 FONT_DIR = Path("/usr/share/fonts/dejavu")
 SS = 2
 
@@ -26,7 +31,7 @@ DEFAULTS = {
     "PlaceholderText": "", "PlaceholderColor3": (120, 120, 140), "TextEditable": True, "PaddingTop": (0, 0), "PaddingBottom": (0, 0),
     "PaddingLeft": (0, 0), "PaddingRight": (0, 0),
 }
-GUI = {"Frame", "TextLabel", "TextButton", "ScrollingFrame", "TextBox"}
+GUI = {"Frame", "TextLabel", "TextButton", "ScrollingFrame", "TextBox", "ImageLabel"}
 TEXT = {"TextLabel", "TextButton", "TextBox"}
 _fonts = {}
 
@@ -314,6 +319,14 @@ def draw(node, canvas, clips):
                     d.text((x - left + w - pr, ly), line, font=font, fill=color, anchor="rm")
                 else:
                     d.text((x - left + pl + (w - pl - pr) / 2, ly), line, font=font, fill=color, anchor="mm")
+        if node.cls == "ImageLabel" and w > 0 and h > 0:
+            name = (node.get("Name") or "").replace("Icon_", "", 1)
+            tint = node.get("ImageColor3") if node.has("ImageColor3") else (255, 255, 255)
+            icon = lucide_icon(name, min(w, h), tint)
+            if icon is None:
+                d.rounded_rectangle(box, radius=max(2, min(w, h) // 4), outline=(*tint, 200), width=max(1, SS))
+            else:
+                layer.alpha_composite(icon, (box[0] + (w - icon.width) // 2, box[1] + (h - icon.height) // 2))
         if clips:
             r, g, b, a = layer.split()
             a = ImageChops.multiply(a, clip_mask(region, clips))
@@ -391,6 +404,24 @@ def corner_overlaps(node, report):
 
         for child in node.kids:
             walk(child)
+
+
+def lucide_icon(name, size, color):
+    name = LUCIDE_ALIASES.get(name, name)
+    key = (name, size, color)
+    if key in _icons:
+        return _icons[key]
+    path = LUCIDE_DIR / f"{name}.svg"
+    if not path.exists():
+        _icons[key] = None
+        return None
+    svg = path.read_text()
+    svg = svg.replace("currentColor", "#%02x%02x%02x" % color)
+    svg = re.sub(r'width="\d+"', f'width="{size}"', svg, count=1)
+    svg = re.sub(r'height="\d+"', f'height="{size}"', svg, count=1)
+    png = subprocess.run(["rsvg-convert", "-f", "png"], input=svg.encode(), capture_output=True, check=True).stdout
+    _icons[key] = Image.open(io.BytesIO(png)).convert("RGBA")
+    return _icons[key]
 
 
 def background(width, height):
