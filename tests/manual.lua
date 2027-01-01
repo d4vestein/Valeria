@@ -4,8 +4,11 @@ local SOURCE = env.ValeriaSelfTestSource or "https://raw.githubusercontent.com/d
 local chunk, message = loadstring(game:HttpGet(SOURCE))
 assert(chunk, message)
 local Valeria = chunk()
-local Window = Valeria:CreateWindow({Title = "Valeria", Subtitle = "manual test"})
-local Tab = Window:AddTab("Manual")
+local Window = Valeria:CreateWindow({Title = "Valeria", Subtitle = "manual test", Icon = "zap"})
+local Tab = Window:AddTab("Manual", "hand")
+local IconTab = Window:AddTab("Icons", "palette")
+local iconBox = IconTab:AddGroupbox("Icons")
+iconBox:AddLabel("Look at the left sidebar and the title badge: Manual shows a hand, Icons shows a palette, the badge shows a lightning bolt. Press Copy report on the Manual tab to record whether the images loaded.")
 local startX, startY = Window.X, Window.Y
 local startButtonX, startButtonY = Window.ButtonX, Window.ButtonY
 
@@ -46,6 +49,26 @@ for index = 1, 12 do
 	end})
 end
 
+local function iconStatus()
+	local images = {Window.BadgeIcon}
+	for _, tab in ipairs(Window.Tabs) do
+		table.insert(images, tab.Icon)
+	end
+	local loaded, total = 0, 0
+	for _, image in pairs(images) do
+		total += 1
+		local ok, state = pcall(function()
+			return image.IsLoaded
+		end)
+		if ok and state then
+			loaded += 1
+		end
+	end
+	return ("%d of %d (expected 3 of 3)"):format(loaded, total)
+end
+
+Valeria:Notify({Title = "Manual test", Text = "The sidebar tabs and the title badge should show icons.", Type = "Info", Duration = 8})
+
 local reportBox = Tab:AddGroupbox("6. Report", "Right")
 reportBox:AddButton({Text = "Copy report", Callback = function()
 	local dropdown = Valeria.Options.ManualDropdown.Value
@@ -57,6 +80,7 @@ reportBox:AddButton({Text = "Copy report", Callback = function()
 		"Input: " .. Valeria.Options.ManualInput.Value,
 		"Dropdown: " .. tostring(dropdown),
 		"Accidental taps while scrolling: " .. accidental,
+		"Icon images loaded: " .. iconStatus(),
 	}
 	local copied = type(env.setclipboard) == "function" and pcall(env.setclipboard, table.concat(lines, "\n"))
 	print(table.concat(lines, "\n"))

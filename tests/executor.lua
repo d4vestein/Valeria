@@ -174,6 +174,34 @@ check("tab icons are shown", function()
 	end
 end)
 
+check("tab icon images load", function()
+	local images = {}
+	for _, tab in ipairs(Window.Tabs) do
+		table.insert(images, tab.Icon)
+	end
+	local waited = 0
+	local pending
+	repeat
+		pending = {}
+		for _, image in ipairs(images) do
+			local ok, state = pcall(function()
+				return image.IsLoaded
+			end)
+			if not ok then
+				error("IsLoaded is not readable on this executor")
+			end
+			if not state then
+				table.insert(pending, image.Image)
+			end
+		end
+		if #pending > 0 then
+			task.wait(0.25)
+			waited += 0.25
+		end
+	until #pending == 0 or waited >= 8
+	assert(#pending == 0, "images not loaded after 8 s: " .. table.concat(pending, ", "))
+end)
+
 check("tab buttons have a visible size", function()
 	for _, tab in ipairs(Window.Tabs) do
 		local size = tab.Button.AbsoluteSize
@@ -368,8 +396,8 @@ end)
 log(("RESULT: %d passed, %d failed"):format(passed, failed))
 
 local reloaded = fresh()
-local window = reloaded:CreateWindow({Title = "Valeria", Subtitle = "self-test done"})
-local tab = window:AddTab("Result")
+local window = reloaded:CreateWindow({Title = "Valeria", Subtitle = "self-test done", Icon = "zap"})
+local tab = window:AddTab("Result", "clipboard-check")
 local box = tab:AddGroupbox("Self-test")
 box:AddLabel(("%d passed, %d failed"):format(passed, failed))
 box:AddLabel("Executor: " .. executorName)
