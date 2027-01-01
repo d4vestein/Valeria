@@ -493,7 +493,7 @@ function Tab.new(window, name, icon)
 	end))
 
 	self:SetIcon(icon)
-	self:_ApplyMode(window.Compact)
+	self:_ApplyMode(window.Compact, window.Stacked)
 
 	return self
 end
@@ -552,19 +552,25 @@ function Tab:_CreateColumn(name, order)
 	})
 end
 
-function Tab:_ApplyMode(compact)
-	if compact then
+function Tab:_ApplyMode(compact, stacked)
+	if stacked == nil then
+		stacked = compact
+	end
+	if stacked then
 		self.PageLayout.FillDirection = Enum.FillDirection.Vertical
 		self.Left.Size = UDim2.new(1, 0, 0, 0)
 		self.Right.Size = UDim2.new(1, 0, 0, 0)
+	else
+		self.PageLayout.FillDirection = Enum.FillDirection.Horizontal
+		self.Left.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
+		self.Right.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
+	end
+	if compact then
 		self.Button.Size = UDim2.new(0, 0, 1, 0)
 		self.Button.AutomaticSize = Enum.AutomaticSize.X
 		self.Button.TextXAlignment = Enum.TextXAlignment.Center
 		self.Button.TextTruncate = Enum.TextTruncate.None
 	else
-		self.PageLayout.FillDirection = Enum.FillDirection.Horizontal
-		self.Left.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
-		self.Right.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
 		self.Button.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
 		self.Button.AutomaticSize = Enum.AutomaticSize.None
 		self.Button.TextXAlignment = Enum.TextXAlignment.Left
@@ -655,6 +661,10 @@ local BUTTON_SIZE = 44
 local TAP_THRESHOLD = 8
 local MAX_WIDTH_RATIO = 0.92
 local MAX_HEIGHT_RATIO = 0.85
+local STACK_WIDTH = 380
+local DESKTOP_SIZE = Vector2.new(560, 380)
+local MOBILE_LANDSCAPE_SIZE = Vector2.new(480, 250)
+local MOBILE_PORTRAIT_SIZE = Vector2.new(360, 420)
 
 function Window.FitSize(width, height, viewportWidth, viewportHeight)
 	return math.floor(math.min(width, viewportWidth * MAX_WIDTH_RATIO)),
@@ -673,6 +683,17 @@ function Window.IsCompact(width)
 	return width < COMPACT_WIDTH
 end
 
+function Window.Stacks(width, compact)
+	return compact or width - SIDEBAR_WIDTH < STACK_WIDTH
+end
+
+function Window.DefaultSize(mobile, viewportWidth, viewportHeight)
+	if not mobile then
+		return DESKTOP_SIZE
+	end
+	return viewportHeight > viewportWidth and MOBILE_PORTRAIT_SIZE or MOBILE_LANDSCAPE_SIZE
+end
+
 function Window.new(valeria, config)
 	Util.Validate(config, "table", "CreateWindow config")
 
@@ -680,7 +701,13 @@ function Window.new(valeria, config)
 	local subtitle = config.Subtitle == nil and "" or Util.Validate(config.Subtitle, "string", "Subtitle")
 	local toggleKey = config.ToggleKey == nil and Enum.KeyCode.RightShift
 		or Util.Validate(config.ToggleKey, "EnumItem", "ToggleKey")
-	local size = config.Size == nil and UDim2.fromOffset(560, 380) or Util.Validate(config.Size, "UDim2", "Size")
+	local size = config.Size
+	if size == nil then
+		local defaultSize = Window.DefaultSize(Util.IsMobile(), Util.GetViewport(valeria.Gui))
+		size = UDim2.fromOffset(defaultSize.X, defaultSize.Y)
+	else
+		Util.Validate(size, "UDim2", "Size")
+	end
 	if config.Icon ~= nil then
 		Icons.Check(config.Icon, "Icon")
 	end
@@ -707,6 +734,7 @@ function Window.new(valeria, config)
 	self.Width, self.Height = Window.FitSize(self.DesiredWidth, self.DesiredHeight, viewportWidth, viewportHeight)
 	self.X, self.Y = Window.Center(self.Width, self.Height, viewportWidth, viewportHeight)
 	self.Compact = Window.IsCompact(self.Width)
+	self.Stacked = Window.Stacks(self.Width, self.Compact)
 
 	self.Frame = Util.Create("Frame", {
 		Name = "Window",
@@ -850,7 +878,7 @@ function Window.new(valeria, config)
 
 	self.Body = Util.Create("Frame", {
 		Name = "Body",
-		Size = UDim2.new(1, 0, 1, -TOPBAR_HEIGHT),
+		Size = UDim2.new(1, 0, 0, self.Height - TOPBAR_HEIGHT),
 		Position = UDim2.fromOffset(0, TOPBAR_HEIGHT),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -1048,7 +1076,7 @@ function Window:_ApplyMode()
 		self.TabList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	end
 	for _, tab in ipairs(self.Tabs) do
-		tab:_ApplyMode(self.Compact)
+		tab:_ApplyMode(self.Compact, self.Stacked)
 	end
 end
 
@@ -1056,6 +1084,7 @@ function Window:_ApplyLayout()
 	local height = self.Minimized and TOPBAR_HEIGHT or self.Height
 	self.Frame.Size = UDim2.fromOffset(self.Width, height)
 	self.Frame.Position = UDim2.fromOffset(self.X, self.Y)
+	self.Body.Size = UDim2.new(1, 0, 0, self.Height - TOPBAR_HEIGHT)
 end
 
 function Window:SetPosition(x, y)
@@ -1079,8 +1108,10 @@ function Window:Refit()
 		self.X, self.Y, self.Width, self.Height, viewportWidth, viewportHeight, WINDOW_GRAB, TOPBAR_HEIGHT
 	)
 	local compact = Window.IsCompact(self.Width)
-	if compact ~= self.Compact then
+	local stacked = Window.Stacks(self.Width, compact)
+	if compact ~= self.Compact or stacked ~= self.Stacked then
 		self.Compact = compact
+		self.Stacked = stacked
 		self:_ApplyMode()
 	end
 	self:_ApplyLayout()
@@ -3939,7 +3970,7 @@ if type(env.Valeria) == "table" and type(env.Valeria.Unload) == "function" then
 end
 
 local Valeria = {
-	Version = "0.10.0",
+	Version = "0.10.1",
 	Options = {},
 	Toggles = {},
 	Windows = {},

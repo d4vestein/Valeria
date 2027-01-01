@@ -102,7 +102,7 @@ function Tab.new(window, name, icon)
 	end))
 
 	self:SetIcon(icon)
-	self:_ApplyMode(window.Compact)
+	self:_ApplyMode(window.Compact, window.Stacked)
 
 	return self
 end
@@ -161,19 +161,25 @@ function Tab:_CreateColumn(name, order)
 	})
 end
 
-function Tab:_ApplyMode(compact)
-	if compact then
+function Tab:_ApplyMode(compact, stacked)
+	if stacked == nil then
+		stacked = compact
+	end
+	if stacked then
 		self.PageLayout.FillDirection = Enum.FillDirection.Vertical
 		self.Left.Size = UDim2.new(1, 0, 0, 0)
 		self.Right.Size = UDim2.new(1, 0, 0, 0)
+	else
+		self.PageLayout.FillDirection = Enum.FillDirection.Horizontal
+		self.Left.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
+		self.Right.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
+	end
+	if compact then
 		self.Button.Size = UDim2.new(0, 0, 1, 0)
 		self.Button.AutomaticSize = Enum.AutomaticSize.X
 		self.Button.TextXAlignment = Enum.TextXAlignment.Center
 		self.Button.TextTruncate = Enum.TextTruncate.None
 	else
-		self.PageLayout.FillDirection = Enum.FillDirection.Horizontal
-		self.Left.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
-		self.Right.Size = UDim2.new(0.5, -COLUMN_GAP / 2, 0, 0)
 		self.Button.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
 		self.Button.AutomaticSize = Enum.AutomaticSize.None
 		self.Button.TextXAlignment = Enum.TextXAlignment.Left

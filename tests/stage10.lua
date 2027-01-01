@@ -296,4 +296,77 @@ local chip = V.Options.S.Control.ValueLabel
 check(chip.BackgroundTransparency == 0 and chip.BackgroundColor3 == V.Theme.Colors.Surface and chip:FindFirstChildOfClass("UICorner") ~= nil, "slider value is shown in a rounded chip")
 V:Unload()
 
+V = fresh()
+W = V:CreateWindow({})
+local cardBefore = W.UserCard.Position
+local bodyHeight = W.Body.Size.Y.Offset
+check(bodyHeight == W.Height - 38 and W.Body.Size.Y.Scale == 0, "body has a fixed pixel height, not a share of the window")
+local seen = {}
+local realPlay = Mock.TweenService.Create
+Mock.TweenService.Create = function(service, instance, info, properties)
+	local tween = realPlay(service, instance, info, properties)
+	local play = tween.Play
+	tween.Play = function(...)
+		if instance == W.Frame then
+			table.insert(seen, {Body = W.Body.Size.Y.Offset, Card = W.UserCard.Position})
+		end
+		return play(...)
+	end
+	return tween
+end
+W:SetMinimized(true)
+check(#seen == 1 and seen[1].Body == bodyHeight, "body keeps its height while the window collapses")
+check(W.Body.Size.Y.Offset == bodyHeight and W.UserCard.Position == cardBefore, "profile card does not move during minimize")
+check(W.Frame.Size.Y.Offset == 38, "window collapses to the title bar")
+Mock.Flush()
+check(not W.Body.Visible, "body is hidden once the window has collapsed")
+W:SetMinimized(false)
+check(W.Body.Visible and W.Body.Size.Y.Offset == bodyHeight and W.UserCard.Position == cardBefore, "restore shows the body at the same height")
+Mock.TweenService.Create = realPlay
+Mock.SetViewport(V.Gui, 600, 300)
+check(W.Body.Size.Y.Offset == W.Height - 38, "body height follows the window when the screen changes")
+W:SetMinimized(true)
+Mock.SetViewport(V.Gui, 1280, 720)
+check(W.Frame.Size.Y.Offset == 38 and W.Body.Size.Y.Offset == W.Height - 38, "resizing while minimized keeps the window collapsed and the body sized")
+V:Unload()
+
+V = fresh()
+local desktop = V:CreateWindow({})
+check(desktop.Width == 560 and desktop.Height == 380, "desktop keeps the 560x380 default")
+check(not desktop.Compact and not desktop.Stacked, "desktop shows the sidebar and two columns")
+V:Unload()
+
+V = fresh()
+Mock.UserInputService.TouchEnabled = true
+Mock.UserInputService.KeyboardEnabled = false
+Mock.SetViewport(V.Gui, 750, 332)
+local landscape = V:CreateWindow({})
+check(landscape.Width == 480 and landscape.Height == 250, "phone landscape default is 480x250")
+check(not landscape.Compact and landscape.Stacked, "phone landscape keeps the sidebar and stacks the two columns")
+local page = landscape:AddTab("Main", "house")
+check(page.PageLayout.FillDirection == Enum.FillDirection.Vertical and page.Left.Size.X.Scale == 1, "stacked tabs use one full-width column")
+check(landscape.Width <= 750 * 0.92 and landscape.Height <= 332 * 0.85, "phone landscape window fits the Delta test screen")
+local explicit = V:CreateWindow({Size = UDim2.fromOffset(560, 380)})
+check(explicit.Width == 560 and explicit.Height == 282, "an explicit Size is still honoured on mobile, then fitted to the screen")
+V:Unload()
+
+V = fresh()
+Mock.UserInputService.TouchEnabled = true
+Mock.UserInputService.KeyboardEnabled = false
+Mock.SetViewport(V.Gui, 390, 780)
+local portrait = V:CreateWindow({})
+check(portrait.Width == 358 and portrait.Height == 420, "phone portrait default is 360x420, fitted to 92% of the width")
+check(portrait.Compact and portrait.Stacked, "phone portrait uses the tab strip and one column")
+V:Unload()
+
+V = fresh()
+W = V:CreateWindow({Size = UDim2.fromOffset(500, 300)})
+check(not W.Compact and W.Stacked, "a 500px desktop window is too narrow for two columns")
+Mock.SetViewport(V.Gui, 1280, 720)
+local wide = V:CreateWindow({Size = UDim2.fromOffset(700, 400)})
+local wideTab = wide:AddTab("Wide")
+check(not wide.Stacked and wideTab.PageLayout.FillDirection == Enum.FillDirection.Horizontal, "a wide window keeps two columns")
+check(W.Stacks(519, false) and not W.Stacks(520, false) and W.Stacks(900, true), "columns stack below 380px of content or in the compact layout")
+V:Unload()
+
 print(("all %d checks passed"):format(passed))

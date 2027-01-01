@@ -17,7 +17,7 @@ Running the script a second time automatically unloads the previous instance, so
 ```lua
 local Window = Valeria:CreateWindow({
 	Title = "Valeria",
-	Subtitle = "v0.10.0",
+	Subtitle = "v0.10.1",
 	ToggleKey = Enum.KeyCode.RightShift,
 	Size = UDim2.fromOffset(560, 380),
 	ToggleButton = nil,
@@ -29,7 +29,7 @@ local Window = Valeria:CreateWindow({
 | `Title` | string | `"Valeria"` | Main caption in the title bar. |
 | `Subtitle` | string | `""` | Smaller caption shown next to the title. |
 | `ToggleKey` | EnumItem | `Enum.KeyCode.RightShift` | Key that shows or hides the window. |
-| `Size` | UDim2 | `UDim2.fromOffset(560, 380)` | Desired size. Only the offset values are used. The window shrinks automatically on small screens (at most 92% of the screen width and 85% of the screen height). |
+| `Size` | UDim2 | depends on the device | Desired size. Only the offset values are used. Without `Size`, the window is 560x380 on PC, 480x250 on a phone in landscape and 360x420 on a phone in portrait. The window shrinks automatically on small screens (at most 92% of the screen width and 85% of the screen height). |
 | `Icon` | string or number | none | Lucide icon name or image asset shown in the title badge instead of the title initial. |
 | `UserCard` | boolean | `true` | Shows the local player card (avatar, display name and handle) at the bottom of the sidebar. Hidden in the narrow layout. |
 | `ToggleButton` | boolean or nil | `nil` | Floating button that shows or hides the window. When `nil`, it appears only on touch-only devices. It starts in the top-right corner. |
@@ -74,6 +74,7 @@ local Group = Tab:AddGroupbox("Player", "Left")
 
 - On wide windows, tabs appear in a sidebar and each tab page has a left and a right column.
 - On narrow windows (under 480 pixels wide, typically a phone in portrait), the sidebar becomes a horizontal, scrollable tab strip and the two columns stack vertically.
+- When the page next to the sidebar is narrower than 380 pixels (for example the 480-pixel phone landscape window), the sidebar stays and the two columns stack into one full-width column.
 - Long tab names and groupbox titles are truncated with an ellipsis.
 - A page scrolls vertically when its content is taller than the window.
 

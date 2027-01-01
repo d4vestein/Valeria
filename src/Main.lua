@@ -14,7 +14,7 @@ if type(env.Valeria) == "table" and type(env.Valeria.Unload) == "function" then
 end
 
 local Valeria = {
-	Version = "0.10.0",
+	Version = "0.10.1",
 	Options = {},
 	Toggles = {},
 	Windows = {},

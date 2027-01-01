@@ -133,6 +133,7 @@ scenario("minimized", 1280, 720, false, function(_, window)
 	window:SetMinimized(true)
 end)
 scenario("phone_landscape", 800, 360, true)
+scenario("delta_landscape", 750, 332, true)
 scenario("phone_landscape_dropdown", 800, 360, true, function(V, window)
 	local dropdown = V.Options.Mode
 	dropdown:SetOpen(true)
