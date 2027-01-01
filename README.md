@@ -76,7 +76,7 @@ Version 0.10.2: content scaled to 85% on phones (window keeps its size, `Scale` 
 
 | Executor | Device | Self-test |
 | --- | --- | --- |
-| Delta 1.0.750.2046 | Mobile, touch only, 750x390 (GUI area 750x332 below the top bar) | 27 of 27 passed on 0.8.1 and on 0.9.0 |
+| Delta 1.0.750.2046 | Mobile, touch only, 750x390 (GUI area 750x332 below the top bar) | 27 of 27 passed on 0.8.1 and on 0.9.0; 30 of 30 on 0.10.2, including Lucide icon images loading |
 
 The self-test does not cover how dragging and tapping feel by hand. For that, run the manual test, follow the six numbered groupboxes, then press "Copy report":
 
