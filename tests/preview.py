@@ -445,14 +445,29 @@ def render(name, width, height, tree):
             absolute(k, 0, 0)
     canvas = background(width, height)
     for k in sorted(root.kids, key=lambda c: c.get("ZIndex")):
-        draw(k, canvas, [])
+        scaler = k.child("UIScale")
+        factor = scaler.get("Scale") if scaler is not None and scaler.has("Scale") else 1
+        if factor == 1 or not k.get("Visible"):
+            draw(k, canvas, [])
+            continue
+        ox, oy = k.ax, k.ay
+        margin = 4
+        absolute(k, margin - k.x, margin - k.y)
+        lw, lh = math.ceil(k.w) + margin * 2, math.ceil(k.h) + margin * 2
+        layer = Image.new("RGBA", (lw * SS, lh * SS), (0, 0, 0, 0))
+        draw(k, layer, [])
+        small = layer.resize((max(1, round(lw * SS * factor)), max(1, round(lh * SS * factor))), Image.LANCZOS)
+        canvas.alpha_composite(small, (round((ox - margin * factor) * SS), round((oy - margin * factor) * SS)))
+        absolute(k, ox - k.x, oy - k.y)
+        k.scaled = factor
     report = []
     for k in root.kids:
         lint(k, report)
         corner_overlaps(k, report)
+        factor = getattr(k, "scaled", 1)
         if k.cls in GUI and k.get("Visible") and (
-                k.ax < -1 or k.ay < -1 or k.ax + k.w > width + 1 or k.ay + k.h > height + 1):
-            report.append(f"offscreen {k.path()}: ({k.ax:.0f},{k.ay:.0f},{k.w:.0f},{k.h:.0f}) screen=({width},{height})")
+                k.ax < -1 or k.ay < -1 or k.ax + k.w * factor > width + 1 or k.ay + k.h * factor > height + 1):
+            report.append(f"offscreen {k.path()}: ({k.ax:.0f},{k.ay:.0f},{k.w * factor:.0f},{k.h * factor:.0f}) screen=({width},{height})")
     image = canvas.resize((width, height), Image.LANCZOS).convert("RGB")
     OUT_DIR.mkdir(exist_ok=True)
     image.save(OUT_DIR / f"{name}.png")

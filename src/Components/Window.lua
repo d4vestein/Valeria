@@ -25,9 +25,10 @@ local TAP_THRESHOLD = 8
 local MAX_WIDTH_RATIO = 0.92
 local MAX_HEIGHT_RATIO = 0.85
 local STACK_WIDTH = 380
-local DESKTOP_SIZE = Vector2.new(560, 380)
-local MOBILE_LANDSCAPE_SIZE = Vector2.new(480, 250)
-local MOBILE_PORTRAIT_SIZE = Vector2.new(360, 420)
+local DEFAULT_SIZE = Vector2.new(560, 380)
+local MOBILE_SCALE = 0.85
+local MIN_SCALE = 0.5
+local MAX_SCALE = 1.5
 
 function Window.FitSize(width, height, viewportWidth, viewportHeight)
 	return math.floor(math.min(width, viewportWidth * MAX_WIDTH_RATIO)),
@@ -50,11 +51,16 @@ function Window.Stacks(width, compact)
 	return compact or width - SIDEBAR_WIDTH < STACK_WIDTH
 end
 
-function Window.DefaultSize(mobile, viewportWidth, viewportHeight)
-	if not mobile then
-		return DESKTOP_SIZE
+function Window.DefaultScale(mobile)
+	return mobile and MOBILE_SCALE or 1
+end
+
+local function checkScale(value, label)
+	Util.Validate(value, "number", label)
+	if value ~= value or value < MIN_SCALE or value > MAX_SCALE then
+		error(("Valeria: %s must be between %s and %s, got %s"):format(label, MIN_SCALE, MAX_SCALE, tostring(value)), 3)
 	end
-	return viewportHeight > viewportWidth and MOBILE_PORTRAIT_SIZE or MOBILE_LANDSCAPE_SIZE
+	return value
 end
 
 function Window.new(valeria, config)
@@ -64,13 +70,9 @@ function Window.new(valeria, config)
 	local subtitle = config.Subtitle == nil and "" or Util.Validate(config.Subtitle, "string", "Subtitle")
 	local toggleKey = config.ToggleKey == nil and Enum.KeyCode.RightShift
 		or Util.Validate(config.ToggleKey, "EnumItem", "ToggleKey")
-	local size = config.Size
-	if size == nil then
-		local defaultSize = Window.DefaultSize(Util.IsMobile(), Util.GetViewport(valeria.Gui))
-		size = UDim2.fromOffset(defaultSize.X, defaultSize.Y)
-	else
-		Util.Validate(size, "UDim2", "Size")
-	end
+	local size = config.Size == nil and UDim2.fromOffset(DEFAULT_SIZE.X, DEFAULT_SIZE.Y)
+		or Util.Validate(config.Size, "UDim2", "Size")
+	local scale = config.Scale == nil and Window.DefaultScale(Util.IsMobile()) or checkScale(config.Scale, "Scale")
 	if config.Icon ~= nil then
 		Icons.Check(config.Icon, "Icon")
 	end
@@ -90,18 +92,20 @@ function Window.new(valeria, config)
 	self.Destroyed = false
 	self.Tabs = {}
 	self.ActiveTab = nil
+	self.Scale = scale
 	self.TitleText = title
 	self.IconValue = config.Icon
 
 	local viewportWidth, viewportHeight = Util.GetViewport(valeria.Gui)
 	self.Width, self.Height = Window.FitSize(self.DesiredWidth, self.DesiredHeight, viewportWidth, viewportHeight)
 	self.X, self.Y = Window.Center(self.Width, self.Height, viewportWidth, viewportHeight)
-	self.Compact = Window.IsCompact(self.Width)
-	self.Stacked = Window.Stacks(self.Width, self.Compact)
+	local logicalWidth, logicalHeight = self:_Logical()
+	self.Compact = Window.IsCompact(logicalWidth)
+	self.Stacked = Window.Stacks(logicalWidth, self.Compact)
 
 	self.Frame = Util.Create("Frame", {
 		Name = "Window",
-		Size = UDim2.fromOffset(self.Width, self.Height),
+		Size = UDim2.fromOffset(logicalWidth, logicalHeight),
 		Position = UDim2.fromOffset(self.X, self.Y),
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
@@ -110,6 +114,7 @@ function Window.new(valeria, config)
 	}, {
 		Util.Create("UICorner", {CornerRadius = UDim.new(0, CORNER)}),
 	})
+	self.UIScale = Util.Create("UIScale", {Scale = scale, Parent = self.Frame})
 	Theme.Bind(self.Frame, "BackgroundColor3", "Neutral")
 	self.Backdrop = Theme.Gradient(self.Frame, "Surface", "Background")
 	self.Backdrop.Rotation = 90
@@ -241,7 +246,7 @@ function Window.new(valeria, config)
 
 	self.Body = Util.Create("Frame", {
 		Name = "Body",
-		Size = UDim2.new(1, 0, 0, self.Height - TOPBAR_HEIGHT),
+		Size = UDim2.new(1, 0, 0, logicalHeight - TOPBAR_HEIGHT),
 		Position = UDim2.fromOffset(0, TOPBAR_HEIGHT),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -443,11 +448,40 @@ function Window:_ApplyMode()
 	end
 end
 
+function Window:_Logical()
+	return self.Width / self.Scale, self.Height / self.Scale
+end
+
+function Window:_GrabHeight()
+	return TOPBAR_HEIGHT * self.Scale
+end
+
 function Window:_ApplyLayout()
-	local height = self.Minimized and TOPBAR_HEIGHT or self.Height
-	self.Frame.Size = UDim2.fromOffset(self.Width, height)
+	local logicalWidth, logicalHeight = self:_Logical()
+	self.Frame.Size = UDim2.fromOffset(logicalWidth, self.Minimized and TOPBAR_HEIGHT or logicalHeight)
 	self.Frame.Position = UDim2.fromOffset(self.X, self.Y)
-	self.Body.Size = UDim2.new(1, 0, 0, self.Height - TOPBAR_HEIGHT)
+	self.Body.Size = UDim2.new(1, 0, 0, logicalHeight - TOPBAR_HEIGHT)
+end
+
+function Window:_UpdateMode()
+	local logicalWidth = self:_Logical()
+	local compact = Window.IsCompact(logicalWidth)
+	local stacked = Window.Stacks(logicalWidth, compact)
+	if compact ~= self.Compact or stacked ~= self.Stacked then
+		self.Compact = compact
+		self.Stacked = stacked
+		self:_ApplyMode()
+	end
+end
+
+function Window:SetScale(scale)
+	if self.Destroyed then
+		return
+	end
+	self.Scale = checkScale(scale, "SetScale scale")
+	self.UIScale.Scale = self.Scale
+	self:_UpdateMode()
+	self:_ApplyLayout()
 end
 
 function Window:SetPosition(x, y)
@@ -456,7 +490,7 @@ function Window:SetPosition(x, y)
 	end
 	local viewportWidth, viewportHeight = Util.GetViewport(self.Valeria.Gui)
 	self.X, self.Y = Drag.Clamp(
-		x, y, self.Width, self.Height, viewportWidth, viewportHeight, WINDOW_GRAB, TOPBAR_HEIGHT
+		x, y, self.Width, self.Height, viewportWidth, viewportHeight, WINDOW_GRAB, self:_GrabHeight()
 	)
 	self.Frame.Position = UDim2.fromOffset(self.X, self.Y)
 end
@@ -468,15 +502,9 @@ function Window:Refit()
 	local viewportWidth, viewportHeight = Util.GetViewport(self.Valeria.Gui)
 	self.Width, self.Height = Window.FitSize(self.DesiredWidth, self.DesiredHeight, viewportWidth, viewportHeight)
 	self.X, self.Y = Drag.Clamp(
-		self.X, self.Y, self.Width, self.Height, viewportWidth, viewportHeight, WINDOW_GRAB, TOPBAR_HEIGHT
+		self.X, self.Y, self.Width, self.Height, viewportWidth, viewportHeight, WINDOW_GRAB, self:_GrabHeight()
 	)
-	local compact = Window.IsCompact(self.Width)
-	local stacked = Window.Stacks(self.Width, compact)
-	if compact ~= self.Compact or stacked ~= self.Stacked then
-		self.Compact = compact
-		self.Stacked = stacked
-		self:_ApplyMode()
-	end
+	self:_UpdateMode()
 	self:_ApplyLayout()
 	if self.ToggleButton then
 		self.ButtonX, self.ButtonY = Drag.Clamp(
@@ -510,8 +538,9 @@ function Window:SetMinimized(state)
 	if not state then
 		self.Body.Visible = true
 	end
-	local height = state and TOPBAR_HEIGHT or self.Height
-	local tween = Tween.Play(self.Frame, {Size = UDim2.fromOffset(self.Width, height)}, Tween.Normal)
+	local logicalWidth, logicalHeight = self:_Logical()
+	local height = state and TOPBAR_HEIGHT or logicalHeight
+	local tween = Tween.Play(self.Frame, {Size = UDim2.fromOffset(logicalWidth, height)}, Tween.Normal)
 	tween.Completed:Connect(function()
 		if self.Minimized and not self.Destroyed then
 			self.Body.Visible = false

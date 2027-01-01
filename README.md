@@ -72,7 +72,7 @@ The self-test builds a window with every element, checks layout, values, themes,
 
 ## Status
 
-Version 0.10.1: smaller default window on phones, no flicker when minimizing, Lucide icons, player card, typed notifications, and an elegant visual style: a title badge, soft background gradient, accent gradients, hover and press feedback, opening and tab animations, and refined typography.
+Version 0.10.2: content scaled to 85% on phones (window keeps its size, `Scale` option), no flicker when minimizing, Lucide icons, player card, typed notifications, and an elegant visual style: a title badge, soft background gradient, accent gradients, hover and press feedback, opening and tab animations, and refined typography.
 
 | Executor | Device | Self-test |
 | --- | --- | --- |
